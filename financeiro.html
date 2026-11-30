@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#030a12">
-<title>LOWTICKETPAY - Financeiro</title>
+<title>KLIKPay - Financeiro</title>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -172,7 +172,7 @@ main{
     margin-top:7px;
 }
 
-/* INDICADORES - UM ÚNICO CARD */
+/* INDICADORES */
 .stats-section{
     border:2px solid #292929;
     border-radius:11px;
@@ -394,6 +394,8 @@ main{
     border:2px solid #292929;
     border-radius:11px;
     padding:22px;
+    max-height:90vh;
+    overflow-y:auto;
 }
 
 .modal-header{
@@ -448,6 +450,7 @@ main{
 .form-help{
     color:#969eaa;
     font-size:10px;
+    line-height:1.7;
     margin-top:7px;
 }
 
@@ -490,13 +493,9 @@ main{
         padding:20px 13px;
     }
 
-    .stats-grid{
-        gap:20px;
-    }
+    .stats-grid{gap:20px}
 
-    .stat-item{
-        gap:12px;
-    }
+    .stat-item{gap:12px}
 
     .stat-icon{
         width:34px;
@@ -543,7 +542,6 @@ main{
     .stat-label{font-size:10px}
     .stats-section{padding:18px 8px}
     .financial-section{padding:13px 7px}
-
     .stat-item{gap:9px}
 
     .stat-icon{
@@ -580,10 +578,11 @@ main{
 
     <div class="menu-header">
         <img src="assets/lowticketpay.png"
-             alt="LOWTICKETPAY"
+             alt="KLIKPay"
              class="menu-logo">
 
-        <button class="menu-close" id="menuClose" type="button">&times;</button>
+        <button class="menu-close" id="menuClose"
+                aria-label="Fechar menu" type="button">&times;</button>
     </div>
 
     <nav class="menu-links">
@@ -655,7 +654,7 @@ main{
         <p>Acompanha os teus saldos, ganhos e levantamentos.</p>
     </header>
 
-    <!-- INDICADORES: UM ÚNICO CARD -->
+    <!-- INDICADORES -->
     <section class="stats-section">
         <div class="stats-grid">
 
@@ -715,12 +714,13 @@ main{
                 <h3>Levantar saldo</h3>
                 <p class="section-description">
                     Solicita o envio do teu dinheiro para M-Pesa ou e-Mola.
-                    O valor mínimo é de 100 MT.
+                    O valor mínimo é de 100 MT. Taxa de levantamento: 5%.
+                    O processamento demora entre 1 e 2 dias.
                 </p>
             </div>
         </div>
 
-        <button class="primary-button" id="openWithdrawal">
+        <button class="primary-button" id="openWithdrawal" type="button">
             Solicitar levantamento
         </button>
 
@@ -766,28 +766,29 @@ main{
 
         <div class="modal-header">
             <h3>Solicitar levantamento</h3>
-            <button class="modal-close" id="closeWithdrawal" type="button">&times;</button>
+            <button class="modal-close" id="closeWithdrawal"
+                    type="button" aria-label="Fechar">&times;</button>
         </div>
 
         <form id="withdrawalForm">
 
             <div class="form-group">
-                <label>Valor que pretendes levantar (MT)</label>
+                <label for="withdrawalAmount">Valor que pretendes levantar (MT)</label>
                 <input
                     type="number"
                     id="withdrawalAmount"
                     min="100"
-                    step="1"
+                    step="0.01"
                     placeholder="Ex: 500"
                     required
                 >
-                <p class="form-help">
-                    Valor mínimo: 100 MT.
+                <p class="form-help" id="feePreview">
+                    Mínimo: 100 MT. Taxa: 5%.
                 </p>
             </div>
 
             <div class="form-group">
-                <label>Método de pagamento</label>
+                <label for="withdrawalMethod">Método de pagamento</label>
                 <select id="withdrawalMethod" required>
                     <option value="">Selecionar método</option>
                     <option value="M-Pesa">M-Pesa</option>
@@ -796,23 +797,27 @@ main{
             </div>
 
             <div class="form-group">
-                <label>Número para receber</label>
+                <label for="withdrawalNumber">Número para receber</label>
                 <input
                     type="tel"
                     id="withdrawalNumber"
                     placeholder="Ex: 84xxxxxxx"
+                    maxlength="9"
+                    inputmode="numeric"
                     required
                 >
             </div>
 
-            <div class="form-message" id="formMessage"></div>
+            <div class="form-message" id="formMessage" role="status"></div>
 
             <div class="modal-buttons">
-                <button type="button" class="secondary-button" id="cancelWithdrawal">
+                <button type="button" class="secondary-button"
+                        id="cancelWithdrawal">
                     Cancelar
                 </button>
 
-                <button type="submit" class="primary-button" id="submitWithdrawal">
+                <button type="submit" class="primary-button"
+                        id="submitWithdrawal">
                     Enviar pedido
                 </button>
             </div>
@@ -845,50 +850,82 @@ const $ = id => document.getElementById(id);
 
 let utilizadorAtual = null;
 let saldoDisponivel = 0;
+let pedidoRequestId = null;
+let enviandoPedido = false;
 
-function moeda(valor){
+function moeda(valor) {
     const numero = Number(valor || 0);
 
     return (Number.isFinite(numero) ? numero : 0)
-        .toLocaleString("pt-MZ",{
-            minimumFractionDigits:2,
-            maximumFractionDigits:2
+        .toLocaleString("pt-MZ", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
         }) + " MT";
 }
 
-function abrirModal(){
+function abrirModal() {
     $("formMessage").textContent = "";
+    atualizarPrevia();
     $("modalOverlay").classList.add("active");
 }
 
-function fecharModal(){
+function fecharModal() {
     $("modalOverlay").classList.remove("active");
 }
 
-$("openWithdrawal").addEventListener("click",abrirModal);
-$("closeWithdrawal").addEventListener("click",fecharModal);
-$("cancelWithdrawal").addEventListener("click",fecharModal);
-
-$("modalOverlay").addEventListener("click",event=>{
-    if(event.target === $("modalOverlay")) fecharModal();
-});
-
-function mostrarMensagem(texto,cor="#ffad42"){
+function mostrarMensagem(texto, cor = "#ffad42") {
     $("formMessage").textContent = texto;
     $("formMessage").style.color = cor;
 }
 
-/* CARREGAR SALDOS */
-async function carregarFinanceiro(user){
+$("openWithdrawal").addEventListener("click", abrirModal);
+$("closeWithdrawal").addEventListener("click", fecharModal);
+$("cancelWithdrawal").addEventListener("click", fecharModal);
 
-    const ref = doc(db,"usuarios",user.uid);
-    const snap = await getDoc(ref);
+$("modalOverlay").addEventListener("click", event => {
+    if (event.target === $("modalOverlay")) {
+        fecharModal();
+    }
+});
 
-    if(!snap.exists()) return;
+/* PRÉ-VISUALIZAR TAXA */
+function atualizarPrevia() {
+    const valor = Number($("withdrawalAmount").value);
+
+    if (!Number.isFinite(valor) || valor < 100) {
+        $("feePreview").textContent =
+            "Mínimo: 100 MT. Taxa: 5%.";
+        return;
+    }
+
+    const taxa = Math.round(valor * 5) / 100;
+    const liquido = Math.round((valor - taxa) * 100) / 100;
+
+    $("feePreview").textContent =
+        `Taxa KLIKPay: ${moeda(taxa)} | Vais receber: ${moeda(liquido)}.`;
+}
+
+$("withdrawalAmount").addEventListener("input", atualizarPrevia);
+
+/* CARREGAR CARTEIRA */
+async function carregarFinanceiro(user) {
+    const carteiraRef = doc(db, "carteiras", user.uid);
+    const snap = await getDoc(carteiraRef);
+
+    if (!snap.exists()) {
+        saldoDisponivel = 0;
+
+        $("saldoDisponivel").textContent = moeda(0);
+        $("saldoPendente").textContent = moeda(0);
+        $("totalRecebido").textContent = moeda(0);
+        $("totalLevantado").textContent = moeda(0);
+
+        return;
+    }
 
     const dados = snap.data();
 
-    saldoDisponivel = Number(dados.saldoDisponivel || 0);
+    saldoDisponivel = Number(dados.saldoDisponivel) || 0;
 
     $("saldoDisponivel").textContent = moeda(saldoDisponivel);
     $("saldoPendente").textContent = moeda(dados.saldoPendente);
@@ -897,148 +934,237 @@ async function carregarFinanceiro(user){
 }
 
 /* CARREGAR HISTÓRICO */
-async function carregarHistorico(uid){
+async function carregarHistorico(uid) {
+    const q = query(
+        collection(db, "levantamentos"),
+        where("userId", "==", uid),
+        orderBy("createdAt", "desc")
+    );
 
-    try{
+    const snap = await getDocs(q);
 
-        const q = query(
-            collection(db,"levantamentos"),
-            where("userId","==",uid),
-            orderBy("createdAt","desc")
+    $("historyList").innerHTML = "";
+
+    $("totalPedidos").textContent =
+        snap.size + (snap.size === 1 ? " pedido" : " pedidos");
+
+    $("emptyState").style.display = snap.empty ? "block" : "none";
+
+    let totalPago = 0;
+
+    snap.forEach(item => {
+        const dados = item.data();
+
+        const data = dados.createdAt?.toDate
+            ? dados.createdAt.toDate().toLocaleDateString("pt-MZ")
+            : "--";
+
+        const estado = String(dados.status || "pendente").toLowerCase();
+
+        if (["pago", "paid", "concluido"].includes(estado)) {
+            totalPago += Number(dados.valor) || 0;
+        }
+
+        const labels = {
+            pendente: "Pendente",
+            pago: "Pago",
+            paid: "Pago",
+            rejeitado: "Rejeitado",
+            rejected: "Rejeitado",
+            concluido: "Concluído"
+        };
+
+        const linha = document.createElement("div");
+        linha.className = "history-row";
+
+        const colunaData = document.createElement("div");
+        colunaData.textContent = data;
+
+        const colunaValor = document.createElement("div");
+        colunaValor.className = "history-amount";
+        colunaValor.textContent = moeda(dados.valor);
+
+        const colunaMetodo = document.createElement("div");
+        colunaMetodo.className = "history-method";
+        colunaMetodo.textContent = dados.metodo || "--";
+
+        const colunaEstado = document.createElement("div");
+        const badge = document.createElement("span");
+
+        badge.className = "status " + (
+            ["pago", "paid", "concluido"].includes(estado)
+                ? "paid"
+                : ["rejeitado", "rejected"].includes(estado)
+                    ? "rejected"
+                    : "pending"
         );
 
-        const snap = await getDocs(q);
+        badge.textContent = labels[estado] || estado;
 
-        $("historyList").innerHTML = "";
-        $("totalPedidos").textContent =
-            snap.size + (snap.size === 1 ? " pedido" : " pedidos");
+        colunaEstado.appendChild(badge);
 
-        $("emptyState").style.display = snap.empty ? "block" : "none";
+        linha.append(
+            colunaData,
+            colunaValor,
+            colunaMetodo,
+            colunaEstado
+        );
 
-        snap.forEach(item=>{
+        $("historyList").appendChild(linha);
+    });
 
-            const dados = item.data();
-
-            const data = dados.createdAt?.toDate
-                ? dados.createdAt.toDate().toLocaleDateString("pt-MZ")
-                : "--";
-
-            const estado = dados.status || "pendente";
-
-            const labels = {
-                pendente:"Pendente",
-                pago:"Pago",
-                rejeitado:"Rejeitado"
-            };
-
-            const linha = document.createElement("div");
-            linha.className = "history-row";
-
-            const colunaData = document.createElement("div");
-            colunaData.textContent = data;
-
-            const colunaValor = document.createElement("div");
-            colunaValor.className = "history-amount";
-            colunaValor.textContent = moeda(dados.valor);
-
-            const colunaMetodo = document.createElement("div");
-            colunaMetodo.className = "history-method";
-            colunaMetodo.textContent = dados.metodo || "--";
-
-            const colunaEstado = document.createElement("div");
-            const badge = document.createElement("span");
-
-            badge.className = "status " + (
-                estado === "pago" ? "paid" :
-                estado === "rejeitado" ? "rejected" : "pending"
-            );
-
-            badge.textContent = labels[estado] || estado;
-
-            colunaEstado.appendChild(badge);
-            linha.append(colunaData,colunaValor,colunaMetodo,colunaEstado);
-
-            $("historyList").appendChild(linha);
-
-        });
-
-    }catch(error){
-        console.error("Erro ao carregar histórico:",error);
-    }
+    $("totalLevantado").textContent = moeda(totalPago);
 }
 
-/* AUTENTICAÇÃO */
-onAuthStateChanged(auth,async user=>{
+/* ENVIAR PEDIDO À API */
+$("withdrawalForm").addEventListener("submit", async event => {
+    event.preventDefault();
 
-    if(!user){
+    if (enviandoPedido) return;
+
+    const botao = $("submitWithdrawal");
+
+    const valor = Number($("withdrawalAmount").value);
+    const metodo = $("withdrawalMethod").value;
+    const numero = $("withdrawalNumber").value.trim();
+
+    if (!utilizadorAtual) {
+        mostrarMensagem("A tua sessão expirou. Entra novamente.");
+        return;
+    }
+
+    if (!Number.isFinite(valor) || valor < 100) {
+        mostrarMensagem("O valor mínimo é 100 MT.");
+        return;
+    }
+
+    if (Math.round(valor * 100) !== valor * 100) {
+        mostrarMensagem("Usa no máximo duas casas decimais.");
+        return;
+    }
+
+    if (valor > saldoDisponivel) {
+        mostrarMensagem("Não tens saldo disponível suficiente.");
+        return;
+    }
+
+    if (!["M-Pesa", "e-Mola"].includes(metodo)) {
+        mostrarMensagem("Seleciona um método de pagamento válido.");
+        return;
+    }
+
+    if (!/^8[2-7]\d{7}$/.test(numero)) {
+        mostrarMensagem("Introduz um número moçambicano válido.");
+        return;
+    }
+
+    if (!pedidoRequestId) {
+        pedidoRequestId = crypto.randomUUID
+            ? crypto.randomUUID()
+            : "kl_" + Date.now() + "_" +
+              Math.random().toString(36).slice(2, 12);
+    }
+
+    enviandoPedido = true;
+    botao.disabled = true;
+    botao.textContent = "A enviar...";
+
+    mostrarMensagem("A registar o teu pedido...", "#20baf0");
+
+    try {
+        const token = await utilizadorAtual.getIdToken();
+
+        const resposta = await fetch("/api/withdrawal", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                valor,
+                metodo,
+                numero,
+                requestId: pedidoRequestId
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok || !resultado.sucesso) {
+            throw new Error(
+                resultado.mensagem ||
+                "Não foi possível enviar o pedido."
+            );
+        }
+
+        pedidoRequestId = null;
+
+        mostrarMensagem(
+            `Pedido registado! Valor líquido: ${moeda(resultado.levantamento.valorLiquido)}. Aguarda o processamento.`,
+            "#70df39"
+        );
+
+        await carregarFinanceiro(utilizadorAtual);
+        await carregarHistorico(utilizadorAtual.uid);
+
+        $("withdrawalForm").reset();
+        atualizarPrevia();
+
+        setTimeout(() => {
+            fecharModal();
+            mostrarMensagem("");
+        }, 2500);
+
+    } catch (error) {
+        console.error("Erro no levantamento:", error);
+
+        mostrarMensagem(
+            error.message ||
+            "Erro de comunicação. Tenta novamente."
+        );
+
+    } finally {
+        enviandoPedido = false;
+        botao.disabled = false;
+        botao.textContent = "Enviar pedido";
+    }
+});
+
+/* AUTENTICAÇÃO */
+onAuthStateChanged(auth, async user => {
+    if (!user) {
         window.location.replace("index.html");
         return;
     }
 
     utilizadorAtual = user;
 
-    try{
+    try {
         await carregarFinanceiro(user);
         await carregarHistorico(user.uid);
-    }catch(error){
-        console.error("Erro ao carregar financeiro:",error);
+
+    } catch (error) {
+        console.error("Erro ao carregar financeiro:", error);
+
+        $("saldoDisponivel").textContent = "Erro ao carregar";
+        mostrarMensagem(
+            "Não foi possível carregar os dados financeiros."
+        );
     }
-
-});
-
-/*
- * A solicitação real será ligada à API segura.
- * Não gravamos pedidos diretamente pelo navegador,
- * pois o servidor precisa validar e reservar o saldo.
- */
-$("withdrawalForm").addEventListener("submit",async event=>{
-
-    event.preventDefault();
-
-    const valor = Number($("withdrawalAmount").value);
-    const metodo = $("withdrawalMethod").value;
-    const numero = $("withdrawalNumber").value.trim();
-
-    if(!utilizadorAtual){
-        mostrarMensagem("A tua sessão expirou.");
-        return;
-    }
-
-    if(!Number.isFinite(valor) || valor < 100){
-        mostrarMensagem("O valor mínimo para levantamento é 100 MT.");
-        return;
-    }
-
-    if(valor > saldoDisponivel){
-        mostrarMensagem("Não tens saldo disponível suficiente.");
-        return;
-    }
-
-    if(!metodo || !numero){
-        mostrarMensagem("Preenche todos os campos.");
-        return;
-    }
-
-    mostrarMensagem(
-        "A ligação à API de levantamentos ainda será implementada.",
-        "#20baf0"
-    );
-
 });
 
 /* TERMINAR SESSÃO */
-$("logoutButton").addEventListener("click",async event=>{
-
+$("logoutButton").addEventListener("click", async event => {
     event.preventDefault();
 
-    try{
+    try {
         await signOut(auth);
         window.location.replace("index.html");
-    }catch(error){
+
+    } catch (error) {
         console.error(error);
         alert("Não foi possível terminar a sessão.");
     }
-
 });
 
 /* MENU LATERAL */
@@ -1047,30 +1173,28 @@ const menuClose = $("menuClose");
 const sideMenu = $("sideMenu");
 const menuOverlay = $("menuOverlay");
 
-function abrirMenu(){
-
+function abrirMenu() {
     sideMenu.classList.add("active");
     menuOverlay.classList.add("active");
-    menuButton.setAttribute("aria-expanded","true");
-    document.body.style.overflow="hidden";
-
+    menuButton.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
 }
 
-function fecharMenu(){
-
+function fecharMenu() {
     sideMenu.classList.remove("active");
     menuOverlay.classList.remove("active");
-    menuButton.setAttribute("aria-expanded","false");
-    document.body.style.overflow="";
-
+    menuButton.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
 }
 
-menuButton.addEventListener("click",abrirMenu);
-menuClose.addEventListener("click",fecharMenu);
-menuOverlay.addEventListener("click",fecharMenu);
+menuButton.addEventListener("click", abrirMenu);
+menuClose.addEventListener("click", fecharMenu);
+menuOverlay.addEventListener("click", fecharMenu);
 
-document.addEventListener("keydown",event=>{
-    if(event.key==="Escape") fecharMenu();
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        fecharMenu();
+    }
 });
 
 </script>
