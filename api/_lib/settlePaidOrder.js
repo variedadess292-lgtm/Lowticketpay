@@ -4,16 +4,21 @@ import { db } from "./firebaseAdmin.js";
 const KLIK_PAY_PERCENT = 10;
 
 function money(value) {
-  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  return Math.round(
+    (Number(value) + Number.EPSILON) * 100
+  ) / 100;
 }
 
 function percent(value) {
   const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
+
+  return Number.isFinite(number) ? number : NaN;
 }
 
 export async function settlePaidOrder(orderId, paymentData = {}) {
-  const orderRef = db.collection("transacoes").doc(String(orderId));
+  const orderRef = db
+    .collection("transacoes")
+    .doc(String(orderId));
 
   return db.runTransaction(async transaction => {
     const orderSnap = await transaction.get(orderRef);
@@ -35,7 +40,9 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       order.status === "refunded" ||
       order.status === "cancelled"
     ) {
-      throw new Error("Esta transação não pode ser liquidada.");
+      throw new Error(
+        "Esta transação não pode ser liquidada."
+      );
     }
 
     const amount = money(order.amount);
@@ -48,35 +55,71 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       throw new Error("Vendedor não identificado.");
     }
 
+    const configuredFee = process.env.EPAY_FEE_PERCENT;
+
+    if (
+      configuredFee === undefined ||
+      configuredFee === null ||
+      String(configuredFee).trim() === ""
+    ) {
+      throw new Error(
+        "EPAY_FEE_PERCENT não está configurada."
+      );
+    }
+
+    const epayFeePercent = percent(configuredFee);
+
+    if (
+      !Number.isFinite(epayFeePercent) ||
+      epayFeePercent < 0 ||
+      epayFeePercent > KLIK_PAY_PERCENT
+    ) {
+      throw new Error(
+        "Percentagem da taxa ePay inválida."
+      );
+    }
+
     const affiliateId = order.affiliateId || null;
+
     const affiliatePercent = affiliateId
       ? percent(order.affiliateCommissionPercent)
       : 0;
 
-    const epayFeePercent = percent(
-      process.env.EPAY_FEE_PERCENT ?? 7.5
-    );
-
     if (
+      !Number.isFinite(affiliatePercent) ||
       affiliatePercent < 0 ||
-      affiliatePercent > 100 ||
-      epayFeePercent < 0 ||
-      epayFeePercent > KLIK_PAY_PERCENT
+      affiliatePercent > 100
     ) {
-      throw new Error("Percentagens de comissão inválidas.");
+      throw new Error(
+        "Percentagem de afiliado inválida."
+      );
     }
 
     if (affiliateId === order.sellerId) {
-      throw new Error("O vendedor não pode receber comissão de afiliado da própria venda.");
+      throw new Error(
+        "O vendedor não pode receber comissão de afiliado da própria venda."
+      );
     }
 
-    if (KLIK_PAY_PERCENT + affiliatePercent > 100) {
-      throw new Error("As comissões ultrapassam o valor da venda.");
+    if (
+      KLIK_PAY_PERCENT + affiliatePercent > 100
+    ) {
+      throw new Error(
+        "As comissões ultrapassam o valor da venda."
+      );
     }
 
-    const klikGross = money(amount * KLIK_PAY_PERCENT / 100);
-    const epayFee = money(amount * epayFeePercent / 100);
-    const klikNet = money(klikGross - epayFee);
+    const klikGross = money(
+      amount * KLIK_PAY_PERCENT / 100
+    );
+
+    const epayFee = money(
+      amount * epayFeePercent / 100
+    );
+
+    const klikNet = money(
+      klikGross - epayFee
+    );
 
     const affiliateAmount = money(
       amount * affiliatePercent / 100
@@ -103,10 +146,13 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       .doc(`${orderId}_seller`);
 
     const affiliateMovementRef = affiliateId
-      ? db.collection("movimentos").doc(`${orderId}_affiliate`)
+      ? db.collection("movimentos")
+          .doc(`${orderId}_affiliate`)
       : null;
 
-    const sellerWalletSnap = await transaction.get(sellerWalletRef);
+    const sellerWalletSnap = await transaction.get(
+      sellerWalletRef
+    );
 
     const affiliateWalletSnap = affiliateWalletRef
       ? await transaction.get(affiliateWalletRef)
@@ -122,20 +168,26 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
 
     const now = new Date();
 
-    transaction.set(sellerWalletRef, {
-      userId: order.sellerId,
-      saldoDisponivel: money(
-        Number(sellerWallet.saldoDisponivel || 0) + sellerAmount
-      ),
-      totalRecebido: money(
-        Number(sellerWallet.totalRecebido || 0) + sellerAmount
-      ),
-      updatedAt: now
-    }, { merge: true });
+    transaction.set(
+      sellerWalletRef,
+      {
+        userId: order.sellerId,
+        saldoDisponivel: money(
+          Number(sellerWallet.saldoDisponivel || 0) +
+          sellerAmount
+        ),
+        totalRecebido: money(
+          Number(sellerWallet.totalRecebido || 0) +
+          sellerAmount
+        ),
+        updatedAt: now
+      },
+      { merge: true }
+    );
 
     transaction.create(sellerMovementRef, {
       userId: order.sellerId,
-      orderId,
+      orderId: String(orderId),
       type: "sale",
       amount: sellerAmount,
       description: `Venda: ${order.productName || "Produto"}`,
@@ -143,20 +195,26 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
     });
 
     if (affiliateId && affiliateAmount > 0) {
-      transaction.set(affiliateWalletRef, {
-        userId: affiliateId,
-        saldoDisponivel: money(
-          Number(affiliateWallet.saldoDisponivel || 0) + affiliateAmount
-        ),
-        totalRecebido: money(
-          Number(affiliateWallet.totalRecebido || 0) + affiliateAmount
-        ),
-        updatedAt: now
-      }, { merge: true });
+      transaction.set(
+        affiliateWalletRef,
+        {
+          userId: affiliateId,
+          saldoDisponivel: money(
+            Number(affiliateWallet.saldoDisponivel || 0) +
+            affiliateAmount
+          ),
+          totalRecebido: money(
+            Number(affiliateWallet.totalRecebido || 0) +
+            affiliateAmount
+          ),
+          updatedAt: now
+        },
+        { merge: true }
+      );
 
       transaction.create(affiliateMovementRef, {
         userId: affiliateId,
-        orderId,
+        orderId: String(orderId),
         type: "affiliate_commission",
         amount: affiliateAmount,
         description: `Comissão de afiliado: ${order.productName || "Produto"}`,
@@ -165,7 +223,7 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
     }
 
     transaction.create(platformRef, {
-      orderId,
+      orderId: String(orderId),
       grossAmount: amount,
       klikCommissionPercent: KLIK_PAY_PERCENT,
       klikCommissionGross: klikGross,
