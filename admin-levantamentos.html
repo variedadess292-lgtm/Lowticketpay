@@ -1,0 +1,603 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030a12">
+
+<title>KLIKPay - Administração</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #030a12;
+    color: #fff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+}
+
+header {
+    padding: 20px 5%;
+    border-bottom: 1px solid #172432;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo img {
+    height: 42px;
+    width: auto;
+    max-width: 160px;
+    object-fit: contain;
+    display: block;
+}
+
+.admin-label {
+    color: #70df39;
+    font-size: 11px;
+    font-weight: 700;
+    background: #70df3915;
+    padding: 8px 12px;
+    border-radius: 20px;
+}
+
+main {
+    width: 92%;
+    max-width: 1100px;
+    margin: 35px auto;
+}
+
+h1 {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #969eaa;
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.stat {
+    background: #091521;
+    border: 1px solid #172b3b;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+.stat small {
+    color: #969eaa;
+    font-size: 12px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 25px;
+    margin-top: 10px;
+}
+
+.section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 25px 0 15px;
+}
+
+.section-title h2 {
+    font-size: 17px;
+}
+
+button {
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+}
+
+.refresh {
+    background: #142738;
+    color: #20baf0;
+    padding: 10px 15px;
+    border-radius: 9px;
+}
+
+.status {
+    font-size: 12px;
+    color: #969eaa;
+    margin-bottom: 15px;
+}
+
+.withdrawal {
+    background: #091521;
+    border: 1px solid #172b3b;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.withdrawal-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.withdrawal-top strong {
+    font-size: 15px;
+}
+
+.pending {
+    color: #f5bd45;
+    background: #f5bd4515;
+    padding: 7px 10px;
+    font-size: 10px;
+    border-radius: 20px;
+    font-weight: 700;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 17px;
+}
+
+.detail small {
+    color: #8c9aa8;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.detail strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.amount {
+    color: #70df39;
+    font-size: 19px !important;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.actions button {
+    flex: 1;
+    padding: 13px 8px;
+    border-radius: 9px;
+    font-size: 12px;
+}
+
+.pay {
+    background: #70df39;
+    color: #061006;
+}
+
+.reject {
+    background: #2a1720;
+    color: #ff7272;
+    border: 1px solid #51232c;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.empty {
+    text-align: center;
+    padding: 45px 15px;
+    color: #969eaa;
+    background: #091521;
+    border: 1px solid #172b3b;
+    border-radius: 15px;
+    font-size: 13px;
+}
+
+.error {
+    color: #ff7777;
+}
+
+.loading {
+    color: #20baf0;
+}
+
+@media(max-width: 500px) {
+    header {
+        padding: 18px 4%;
+    }
+
+    main {
+        margin-top: 25px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    .details {
+        gap: 15px 10px;
+    }
+
+    .withdrawal {
+        padding: 16px;
+    }
+
+    .logo img {
+        height: 36px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">
+        <img src="assets/lowticketpay.png" alt="KLIKPay">
+    </a>
+
+    <div class="admin-label">ADMINISTRAÇÃO</div>
+</header>
+
+<main>
+
+    <h1>Gestão de levantamentos</h1>
+
+    <p class="subtitle">
+        Gere os pedidos de levantamento dos vendedores.
+    </p>
+
+    <div class="stats">
+
+        <div class="stat">
+            <small>Pedidos pendentes</small>
+            <strong id="totalPedidos">—</strong>
+        </div>
+
+        <div class="stat">
+            <small>Valor solicitado</small>
+            <strong id="totalValor">— MT</strong>
+        </div>
+
+    </div>
+
+    <div class="section-title">
+        <h2>Pedidos pendentes</h2>
+
+        <button class="refresh" id="refreshBtn">
+            Actualizar
+        </button>
+    </div>
+
+    <div class="status" id="status">
+        A verificar autenticação...
+    </div>
+
+    <div id="lista"></div>
+
+</main>
+
+<script type="module">
+
+import { auth } from "./js/firebase.js";
+
+import {
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+
+const API = "/api/admin/withdrawals";
+
+const lista = document.getElementById("lista");
+const statusElement = document.getElementById("status");
+
+const totalPedidos = document.getElementById("totalPedidos");
+const totalValor = document.getElementById("totalValor");
+
+let utilizadorAtual = null;
+let carregando = false;
+
+function formatarMT(valor) {
+    return Number(valor || 0).toLocaleString("pt-MZ", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) + " MT";
+}
+
+function formatarData(data) {
+    if (!data) return "Não disponível";
+
+    return new Date(data).toLocaleString("pt-MZ");
+}
+
+function criarElemento(tag, classe, texto) {
+    const elemento = document.createElement(tag);
+
+    if (classe) elemento.className = classe;
+
+    if (texto !== undefined) {
+        elemento.textContent = texto;
+    }
+
+    return elemento;
+}
+
+async function requisicao(url, opcoes = {}) {
+
+    const token = await utilizadorAtual.getIdToken();
+
+    const resposta = await fetch(url, {
+        ...opcoes,
+
+        headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json",
+            ...(opcoes.headers || {})
+        }
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+        throw new Error(
+            dados.message || "Não foi possível completar a operação."
+        );
+    }
+
+    return dados;
+}
+
+async function carregarLevantamentos() {
+
+    if (!utilizadorAtual || carregando) return;
+
+    carregando = true;
+
+    statusElement.className = "status loading";
+    statusElement.textContent = "A carregar levantamentos...";
+
+    lista.replaceChildren();
+
+    try {
+
+        const dados = await requisicao(API);
+
+        const pedidos = dados.levantamentos || [];
+
+        totalPedidos.textContent = pedidos.length;
+
+        const total = pedidos.reduce((soma, pedido) => {
+            return soma + Number(pedido.valor || 0);
+        }, 0);
+
+        totalValor.textContent = formatarMT(total);
+
+        if (pedidos.length === 0) {
+
+            lista.appendChild(
+                criarElemento(
+                    "div",
+                    "empty",
+                    "Não existem levantamentos pendentes."
+                )
+            );
+
+            statusElement.textContent = "Lista actualizada.";
+
+            return;
+        }
+
+        pedidos.forEach(pedido => {
+
+            const card = criarElemento("div", "withdrawal");
+
+            const topo = criarElemento("div", "withdrawal-top");
+
+            topo.appendChild(
+                criarElemento(
+                    "strong",
+                    "",
+                    "Pedido #" + pedido.id.slice(0, 8)
+                )
+            );
+
+            topo.appendChild(
+                criarElemento("span", "pending", "PENDENTE")
+            );
+
+            card.appendChild(topo);
+
+            const detalhes = criarElemento("div", "details");
+
+            const taxa = Number(pedido.taxa || 0);
+            const valor = Number(pedido.valor || 0);
+
+            const liquido = Number(
+                pedido.valorLiquido ?? (valor - taxa)
+            );
+
+            const campos = [
+                ["Vendedor (UID)", pedido.userId || "—"],
+                ["Valor solicitado", formatarMT(valor)],
+                ["Taxa de levantamento", formatarMT(taxa)],
+                ["Valor a receber", formatarMT(liquido)],
+                ["Método", pedido.metodo || "—"],
+                ["Número de pagamento", pedido.numero || "—"],
+                ["Data do pedido", formatarData(pedido.createdAt)]
+            ];
+
+            campos.forEach(([titulo, valorCampo]) => {
+
+                const detalhe = criarElemento("div", "detail");
+
+                detalhe.appendChild(
+                    criarElemento("small", "", titulo)
+                );
+
+                detalhe.appendChild(
+                    criarElemento(
+                        "strong",
+                        titulo === "Valor a receber" ? "amount" : "",
+                        String(valorCampo)
+                    )
+                );
+
+                detalhes.appendChild(detalhe);
+            });
+
+            card.appendChild(detalhes);
+
+            const acoes = criarElemento("div", "actions");
+
+            const pagar = criarElemento(
+                "button",
+                "pay",
+                "Marcar como pago"
+            );
+
+            const rejeitar = criarElemento(
+                "button",
+                "reject",
+                "Rejeitar pedido"
+            );
+
+            pagar.addEventListener("click", () => {
+                processarPedido(
+                    pedido.id,
+                    "pagar",
+                    pagar,
+                    rejeitar
+                );
+            });
+
+            rejeitar.addEventListener("click", () => {
+                processarPedido(
+                    pedido.id,
+                    "rejeitar",
+                    pagar,
+                    rejeitar
+                );
+            });
+
+            acoes.append(pagar, rejeitar);
+
+            card.appendChild(acoes);
+
+            lista.appendChild(card);
+        });
+
+        statusElement.textContent =
+            pedidos.length + " pedido(s) pendente(s).";
+
+    } catch (erro) {
+
+        statusElement.className = "status error";
+        statusElement.textContent = erro.message;
+
+        lista.replaceChildren(
+            criarElemento(
+                "div",
+                "empty",
+                "Não foi possível carregar os pedidos."
+            )
+        );
+
+        totalPedidos.textContent = "—";
+        totalValor.textContent = "— MT";
+
+    } finally {
+        carregando = false;
+    }
+}
+
+async function processarPedido(
+    id,
+    acao,
+    botaoPagar,
+    botaoRejeitar
+) {
+
+    if (acao === "pagar") {
+
+        const confirmar = window.confirm(
+            "Confirma que já enviaste o dinheiro por M-Pesa/e-Mola e queres marcar este levantamento como pago?"
+        );
+
+        if (!confirmar) return;
+
+    } else {
+
+        const confirmar = window.confirm(
+            "Queres rejeitar este levantamento? O valor reservado será devolvido à carteira do vendedor."
+        );
+
+        if (!confirmar) return;
+    }
+
+    botaoPagar.disabled = true;
+    botaoRejeitar.disabled = true;
+
+    try {
+
+        const resultado = await requisicao(API, {
+            method: "POST",
+
+            body: JSON.stringify({
+                withdrawalId: id,
+                action: acao
+            })
+        });
+
+        alert(resultado.message || "Operação concluída.");
+
+        await carregarLevantamentos();
+
+    } catch (erro) {
+
+        alert(erro.message);
+
+        botaoPagar.disabled = false;
+        botaoRejeitar.disabled = false;
+    }
+}
+
+document.getElementById("refreshBtn")
+    .addEventListener("click", carregarLevantamentos);
+
+onAuthStateChanged(auth, async user => {
+
+    if (!user) {
+        window.location.replace("login.html");
+        return;
+    }
+
+    utilizadorAtual = user;
+
+    await carregarLevantamentos();
+});
+
+</script>
+
+</body>
+</html>
