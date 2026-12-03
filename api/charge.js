@@ -127,7 +127,7 @@ export default async function handler(req, res) {
 
     timings.epayRequestMs = Date.now() - providerStart;
 
-    // Processar resposta
+    // Processar resposta da ePay
     const parseStart = Date.now();
 
     let result = {};
@@ -140,6 +140,15 @@ export default async function handler(req, res) {
 
     timings.epayResponseParseMs = Date.now() - parseStart;
 
+    if (
+      !result ||
+      typeof result !== "object" ||
+      Array.isArray(result)
+    ) {
+      result = {};
+    }
+
+    // Preparar resposta segura
     const allowedFields = [
       "id",
       "status",
@@ -161,34 +170,55 @@ export default async function handler(req, res) {
         .map(key => [key, result[key]])
     );
 
-    // Atualizar encomenda
+    // HTTP 2xx: cobrança aceite pela ePay
     if (response.ok) {
       const updateStart = Date.now();
+
+      const chargeState = result.state || "initiating";
 
       await orderRef.update({
         status: "pending",
         paymentStatus: result.status || "pending",
         paymentMethod: method,
         customerPhone: normalizedPhone,
-        chargeState: result.state || "initiating",
+        chargeState,
         chargeRequestedAt: new Date(),
         paymentFailureMessage: null
       });
 
       timings.firestoreUpdateMs = Date.now() - updateStart;
+
+      // Manter a resposta do checkout alinhada com o Firestore
+      safeResult.state = chargeState;
+
+      if (typeof safeResult.initiating !== "boolean") {
+        safeResult.initiating = true;
+      }
     }
 
-    // Registar tempos
+    // Registar tempos e resposta da ePay
     timings.totalMs = Date.now() - startedAt;
 
     console.log("[KLIKPay][charge timing]", {
       orderId,
       method,
       httpStatus: response.status,
+      providerResponse: safeResult,
       ...timings
     });
 
-    return res.status(response.status).json(safeResult);
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error:
+          result.message ||
+          result.error ||
+          result.rejection_message ||
+          "A ePay não aceitou a solicitação de cobrança.",
+        ...safeResult
+      });
+    }
+
+    return res.status(200).json(safeResult);
 
   } catch (error) {
     timings.totalMs = Date.now() - startedAt;
