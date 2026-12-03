@@ -15,6 +15,42 @@ function percent(value) {
   return Number.isFinite(number) ? number : NaN;
 }
 
+// Normaliza o método para facilitar as estatísticas do Dashboard.
+function normalizePaymentMethod(value) {
+  if (!value) {
+    return {
+      method: "outro",
+      raw: null
+    };
+  }
+
+  const raw = String(value).trim();
+  const normalized = raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+  if (normalized.includes("mpesa")) {
+    return {
+      method: "mpesa",
+      raw
+    };
+  }
+
+  if (normalized.includes("emola")) {
+    return {
+      method: "emola",
+      raw
+    };
+  }
+
+  return {
+    method: "outro",
+    raw
+  };
+}
+
 export async function settlePaidOrder(orderId, paymentData = {}) {
   const orderRef = db
     .collection("transacoes")
@@ -109,6 +145,18 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       );
     }
 
+    // Método recebido pelo webhook da ePay.
+    const receivedPaymentMethod =
+      paymentData.payment_method ||
+      paymentData.method ||
+      order.paymentMethod ||
+      order.payment_method ||
+      null;
+
+    const paymentMethodData = normalizePaymentMethod(
+      receivedPaymentMethod
+    );
+
     const klikGross = money(
       amount * KLIK_PAY_PERCENT / 100
     );
@@ -168,6 +216,7 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
 
     const now = new Date();
 
+    // Actualiza a carteira do vendedor.
     transaction.set(
       sellerWalletRef,
       {
@@ -185,6 +234,7 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       { merge: true }
     );
 
+    // Regista o movimento da venda.
     transaction.create(sellerMovementRef, {
       userId: order.sellerId,
       orderId: String(orderId),
@@ -194,6 +244,7 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       createdAt: now
     });
 
+    // Actualiza a carteira do afiliado.
     if (affiliateId && affiliateAmount > 0) {
       transaction.set(
         affiliateWalletRef,
@@ -222,6 +273,7 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       });
     }
 
+    // Regista a liquidação da plataforma.
     transaction.create(platformRef, {
       orderId: String(orderId),
       grossAmount: amount,
@@ -235,21 +287,30 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       affiliateAmount,
       sellerId: order.sellerId,
       sellerAmount,
+      paymentMethod: paymentMethodData.method,
+      paymentMethodRaw: paymentMethodData.raw,
       currency: "MZN",
       createdAt: now
     });
 
+    // Actualiza a transação original.
     transaction.update(orderRef, {
       status: "paid",
       paymentStatus: "paid",
       settlementStatus: "settled",
+
+      paymentMethod: paymentMethodData.method,
+      paymentMethodRaw: paymentMethodData.raw,
+
       settlement: {
         klikCommissionGross: klikGross,
         epayFee,
         klikCommissionNet: klikNet,
         affiliateAmount,
-        sellerAmount
+        sellerAmount,
+        paymentMethod: paymentMethodData.method
       },
+
       paidAt: paymentData.paid_at || now,
       updatedAt: now
     });
@@ -260,7 +321,8 @@ export async function settlePaidOrder(orderId, paymentData = {}) {
       sellerAmount,
       affiliateAmount,
       klikCommissionNet: klikNet,
-      epayFee
+      epayFee,
+      paymentMethod: paymentMethodData.method
     };
   });
 }
