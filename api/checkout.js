@@ -12,6 +12,10 @@ export default async function handler(req, res) {
     });
   }
 
+  const startedAt = Date.now();
+  const timings = {};
+  let orderId = null;
+
   try {
     const {
       productId,
@@ -56,8 +60,13 @@ export default async function handler(req, res) {
       throw new Error("Configurações de pagamento incompletas.");
     }
 
+    // Leitura do produto
+    const productReadStart = Date.now();
+
     const productRef = db.collection("produtos").doc(productId);
     const productSnap = await productRef.get();
+
+    timings.productReadMs = Date.now() - productReadStart;
 
     if (!productSnap.exists) {
       return res.status(404).json({
@@ -122,11 +131,16 @@ export default async function handler(req, res) {
         });
       }
 
+      // Leitura do afiliado
+      const affiliateReadStart = Date.now();
+
       const affiliateRef = db
         .collection("usuarios")
         .doc(affiliateId);
 
       const affiliateSnap = await affiliateRef.get();
+
+      timings.affiliateReadMs = Date.now() - affiliateReadStart;
 
       if (!affiliateSnap.exists) {
         return res.status(400).json({
@@ -138,11 +152,14 @@ export default async function handler(req, res) {
       affiliateCommissionPercent = commission;
     }
 
-    const orderId = crypto.randomUUID();
+    // Criar encomenda
+    orderId = crypto.randomUUID();
 
     const orderRef = db
       .collection("transacoes")
       .doc(orderId);
+
+    const orderWriteStart = Date.now();
 
     await orderRef.set({
       orderId,
@@ -169,6 +186,11 @@ export default async function handler(req, res) {
       createdAt: new Date()
     });
 
+    timings.orderWriteMs = Date.now() - orderWriteStart;
+
+    // Criar pagamento na ePay
+    const epayStart = Date.now();
+
     const response = await fetch(EPAY_URL, {
       method: "POST",
       headers: {
@@ -189,13 +211,40 @@ export default async function handler(req, res) {
       })
     });
 
-    const result = await response.json();
+    timings.epayCreateRequestMs = Date.now() - epayStart;
+
+    // Ler resposta da ePay
+    const parseStart = Date.now();
+
+    let result = {};
+
+    try {
+      result = await response.json();
+    } catch {
+      result = {};
+    }
+
+    timings.epayResponseParseMs = Date.now() - parseStart;
 
     if (!response.ok || !result.id) {
+      const errorMessage =
+        result.message || "Falha ao criar pagamento.";
+
+      const failureUpdateStart = Date.now();
+
       await orderRef.update({
         status: "failed",
         paymentStatus: "failed",
-        paymentError: result.message || "Falha ao criar pagamento."
+        paymentError: errorMessage
+      });
+
+      timings.failureUpdateMs = Date.now() - failureUpdateStart;
+      timings.totalMs = Date.now() - startedAt;
+
+      console.error("[KLIKPay][checkout provider error]", {
+        orderId,
+        httpStatus: response.status,
+        ...timings
       });
 
       return res.status(response.status || 502).json({
@@ -203,10 +252,24 @@ export default async function handler(req, res) {
       });
     }
 
+    // Guardar dados do pagamento
+    const orderUpdateStart = Date.now();
+
     await orderRef.update({
       epayPaymentId: result.id,
       paymentUrl: result.payment_url || null,
       paymentStatus: result.status || "pending"
+    });
+
+    timings.orderUpdateMs = Date.now() - orderUpdateStart;
+
+    // Registar tempos no Vercel
+    timings.totalMs = Date.now() - startedAt;
+
+    console.log("[KLIKPay][checkout timing]", {
+      orderId,
+      httpStatus: response.status,
+      ...timings
     });
 
     return res.status(200).json({
@@ -220,7 +283,13 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("Checkout error:", error.message);
+    timings.totalMs = Date.now() - startedAt;
+
+    console.error("[KLIKPay][checkout error]", {
+      orderId,
+      message: error.message,
+      ...timings
+    });
 
     return res.status(500).json({
       error: "Não foi possível iniciar a encomenda."
