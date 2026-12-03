@@ -199,6 +199,41 @@ input::placeholder {
   cursor: not-allowed;
 }
 
+.timer-box {
+  display: none;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #090909;
+  text-align: center;
+}
+
+.timer-box.visible {
+  display: block;
+}
+
+.timer-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.timer-display {
+  color: var(--green);
+  font-size: 30px;
+  font-weight: 800;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-help {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
 .message {
   display: none;
   padding: 13px;
@@ -328,29 +363,17 @@ input::placeholder {
 
       <div class="methods">
 
-        <button
-          type="button"
-          class="method active"
-          data-method="mpesa"
-        >
+        <button type="button" class="method active" data-method="mpesa">
           <span class="method-icon">📱</span>
           M-Pesa
         </button>
 
-        <button
-          type="button"
-          class="method"
-          data-method="emola"
-        >
+        <button type="button" class="method" data-method="emola">
           <span class="method-icon">📲</span>
           e-Mola
         </button>
 
-        <button
-          type="button"
-          class="method"
-          data-method="izi"
-        >
+        <button type="button" class="method" data-method="izi">
           <span class="method-icon">💳</span>
           IZI
         </button>
@@ -381,6 +404,14 @@ input::placeholder {
       >
         PAGAR AGORA
       </button>
+
+      <div id="timerBox" class="timer-box">
+        <div class="timer-label">TEMPO PARA SOLICITAR O PIN</div>
+        <div id="timerDisplay" class="timer-display">01:00</div>
+        <div id="timerHelp" class="timer-help">
+          Aguarda enquanto solicitamos o PIN no teu telemóvel.
+        </div>
+      </div>
 
       <div id="message" class="message"></div>
     </div>
@@ -420,11 +451,19 @@ const payButton = document.getElementById("payButton");
 const messageBox = document.getElementById("message");
 const phoneHelp = document.getElementById("phoneHelp");
 
+const timerBox = document.getElementById("timerBox");
+const timerDisplay = document.getElementById("timerDisplay");
+const timerHelp = document.getElementById("timerHelp");
+
 let selectedMethod = "mpesa";
 let currentOrderId = null;
 let paymentInProgress = false;
 let statusCheckInProgress = false;
 let statusTimer = null;
+
+let pinTimer = null;
+let pinSeconds = 60;
+let pinTimerExpired = false;
 
 function showMessage(text, type = "info") {
   messageBox.className = "message " + type;
@@ -441,6 +480,80 @@ function money(value) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   }) + " MT";
+}
+
+function renderPinTimer() {
+  const minutes = Math.floor(pinSeconds / 60);
+  const seconds = pinSeconds % 60;
+
+  timerDisplay.textContent =
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds).padStart(2, "0");
+}
+
+function startPinTimer() {
+  stopPinTimer();
+
+  pinSeconds = 60;
+  pinTimerExpired = false;
+
+  timerBox.classList.add("visible");
+  timerHelp.textContent =
+    "Aguarda enquanto solicitamos o PIN no teu telemóvel.";
+
+  renderPinTimer();
+
+  pinTimer = setInterval(() => {
+    if (pinSeconds > 0) {
+      pinSeconds--;
+      renderPinTimer();
+    }
+
+    if (pinSeconds <= 0) {
+      clearInterval(pinTimer);
+      pinTimer = null;
+      pinTimerExpired = true;
+
+      timerDisplay.textContent = "00:00";
+      timerHelp.textContent =
+        "O tempo terminou. Continuamos a aguardar a resposta da ePay.";
+    }
+  }, 1000);
+}
+
+function stopPinTimer(pinRequested = false) {
+  if (pinTimer) {
+    clearInterval(pinTimer);
+    pinTimer = null;
+  }
+
+  if (pinRequested) {
+    timerHelp.textContent =
+      "PIN solicitado. Verifica o teu telemóvel e introduz o PIN para confirmar.";
+  }
+}
+
+function hidePinTimer() {
+  stopPinTimer();
+  timerBox.classList.remove("visible");
+}
+
+function isPinRequested(result) {
+  const state = String(
+    result.state || result.status || ""
+  ).toLowerCase().replace(/[\s-]/g, "_");
+
+  return (
+    result.initiating === true ||
+    [
+      "initiating",
+      "pin_requested",
+      "pin_sent",
+      "awaiting_pin",
+      "waiting_for_pin",
+      "otp_requested"
+    ].includes(state)
+  );
 }
 
 async function apiRequest(endpoint, data) {
@@ -632,6 +745,7 @@ async function checkPaymentStatus(interval = 5000) {
     if (["paid", "approved", "success", "successful"].includes(status)) {
       clearInterval(statusTimer);
       statusTimer = null;
+      hidePinTimer();
 
       showMessage(
         "Pagamento confirmado com sucesso! Obrigado pela compra.",
@@ -647,6 +761,7 @@ async function checkPaymentStatus(interval = 5000) {
     if (["failed", "rejected", "cancelled", "canceled"].includes(status)) {
       clearInterval(statusTimer);
       statusTimer = null;
+      hidePinTimer();
 
       showMessage(
         result.message || "O pagamento não foi aprovado. Verifique e tente novamente.",
@@ -717,7 +832,15 @@ document.getElementById("checkoutForm").addEventListener(
 
       payButton.textContent = "A SOLICITAR PIN...";
 
+      // O temporizador começa antes do pedido de cobrança à ePay.
+      startPinTimer();
+
       const chargeResult = await requestCharge();
+
+      // Para imediatamente quando a ePay indica que o PIN foi solicitado.
+      if (isPinRequested(chargeResult)) {
+        stopPinTimer(true);
+      }
 
       const pollingInterval = Math.max(
         3000,
@@ -729,15 +852,24 @@ document.getElementById("checkoutForm").addEventListener(
       payButton.disabled = false;
       payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
 
-      showMessage(
-        "Pedido enviado. Introduz o PIN no teu telemóvel para confirmar o pagamento.",
-        "success"
-      );
+      if (isPinRequested(chargeResult)) {
+        showMessage(
+          "PIN solicitado! Introduz o PIN no teu telemóvel para confirmar o pagamento.",
+          "success"
+        );
+      } else {
+        showMessage(
+          "Pedido enviado. Estamos a aguardar a solicitação do PIN e a confirmação do pagamento.",
+          "info"
+        );
+      }
 
       checkPaymentStatus(pollingInterval);
 
     } catch (error) {
       paymentInProgress = false;
+      stopPinTimer();
+
       payButton.disabled = false;
       payButton.textContent = "TENTAR NOVAMENTE";
 
