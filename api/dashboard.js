@@ -2,25 +2,41 @@
 import { db, verifyUser } from "./_lib/firebaseAdmin.js";
 
 function money(value) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return 0;
+
   return Math.round(
-    (Number(value || 0) + Number.EPSILON) * 100
+    (number + Number.EPSILON) * 100
   ) / 100;
 }
 
 function getDate(value) {
   if (!value) return null;
 
-  if (value.toDate) {
+  if (typeof value.toDate === "function") {
     return value.toDate();
   }
 
   if (value instanceof Date) {
-    return value;
+    return Number.isNaN(value.getTime())
+      ? null
+      : value;
+  }
+
+  if (typeof value === "number") {
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+      ? null
+      : date;
   }
 
   const date = new Date(value);
 
-  return Number.isNaN(date.getTime()) ? null : date;
+  return Number.isNaN(date.getTime())
+    ? null
+    : date;
 }
 
 // Início do dia no fuso horário de Moçambique.
@@ -71,14 +87,42 @@ function getFilterStart(period) {
   return null;
 }
 
-function getOrderDate(order) {
-  if (
+function isPaid(order) {
+  return (
     order.paymentStatus === "paid" ||
     order.status === "paid" ||
     order.settlementStatus === "settled"
-  ) {
-    return getDate(order.paidAt) ||
-      getDate(order.createdAt);
+  );
+}
+
+function isFailed(order) {
+  const failedStatuses = [
+    "failed",
+    "error",
+    "rejected",
+    "expired"
+  ];
+
+  const paymentStatus = String(
+    order.paymentStatus || ""
+  ).toLowerCase();
+
+  const orderStatus = String(
+    order.status || ""
+  ).toLowerCase();
+
+  return (
+    failedStatuses.includes(paymentStatus) ||
+    failedStatuses.includes(orderStatus)
+  );
+}
+
+function getOrderDate(order) {
+  if (isPaid(order)) {
+    return (
+      getDate(order.paidAt) ||
+      getDate(order.createdAt)
+    );
   }
 
   return getDate(order.createdAt);
@@ -93,45 +137,55 @@ function normalizeMethod(value) {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
 
-  if (method.includes("mpesa")) return "mpesa";
-  if (method.includes("emola")) return "emola";
+  if (method.includes("mpesa")) {
+    return "mpesa";
+  }
+
+  if (method.includes("emola")) {
+    return "emola";
+  }
 
   return "outro";
 }
 
-function isPaid(order) {
-  return (
-    order.paymentStatus === "paid" ||
-    order.status === "paid" ||
-    order.settlementStatus === "settled"
-  );
-}
-
-function isFailed(order) {
-  const status = String(
-    order.paymentStatus || order.status || ""
-  ).toLowerCase();
-
-  return [
-    "failed",
-    "error",
-    "rejected",
-    "expired"
-  ].includes(status);
-}
-
 function getGrossAmount(order) {
-  return Number(order.amount || 0);
-}
+  const amount = Number(order.amount);
 
-function getSellerAmount(order) {
-  const settlement = order.settlement || {};
-
-  if (settlement.sellerAmount !== undefined) {
-    return Number(settlement.sellerAmount) || 0;
+  if (!Number.isFinite(amount) || amount < 0) {
+    return 0;
   }
 
-  return 0;
+  return amount;
+}
+
+// Valor efetivamente creditado ao vendedor.
+function getSellerAmount(order) {
+  const value = order.settlement?.sellerAmount;
+
+  if (
+    value === undefined ||
+    value === null ||
+    value === ""
+  ) {
+    return 0;
+  }
+
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    return 0;
+  }
+
+  return amount;
+}
+
+function getPaymentMethod(order) {
+  return (
+    order.settlement?.paymentMethod ||
+    order.paymentMethod ||
+    order.payment_method ||
+    ""
+  );
 }
 
 export default async function handler(req, res) {
@@ -170,12 +224,12 @@ export default async function handler(req, res) {
 
     const startDate = getFilterStart(period);
 
-    // Ontem termina exactamente no início de hoje.
+    // Ontem termina no início de hoje.
     const endDate = period === "yesterday"
       ? getFilterStart("today")
       : null;
 
-    // Cada vendedor só consulta as próprias transacções.
+    // Consultar apenas transações do vendedor autenticado.
     const snapshot = await db
       .collection("transacoes")
       .where("sellerId", "==", user.uid)
@@ -191,11 +245,17 @@ export default async function handler(req, res) {
 
         if (!orderDate) return false;
 
-        if (startDate && orderDate < startDate) {
+        if (
+          startDate &&
+          orderDate < startDate
+        ) {
           return false;
         }
 
-        if (endDate && orderDate >= endDate) {
+        if (
+          endDate &&
+          orderDate >= endDate
+        ) {
           return false;
         }
 
@@ -204,23 +264,27 @@ export default async function handler(req, res) {
 
     // Separação das vendas.
     const paidOrders = orders.filter(isPaid);
+
     const failedOrders = orders.filter(isFailed);
 
     // Indicadores financeiros.
     const faturamento = paidOrders.reduce(
-      (total, order) =>
-        total + getGrossAmount(order),
+      (total, order) => {
+        return total + getGrossAmount(order);
+      },
       0
     );
 
     const lucro = paidOrders.reduce(
-      (total, order) =>
-        total + getSellerAmount(order),
+      (total, order) => {
+        return total + getSellerAmount(order);
+      },
       0
     );
 
     // Indicadores de desempenho.
     const vendasRealizadas = paidOrders.length;
+
     const vendasFalhadas = failedOrders.length;
 
     const totalTentativas =
@@ -236,35 +300,36 @@ export default async function handler(req, res) {
 
     // Métodos de pagamento.
     const mpesaOrders = paidOrders.filter(order => {
-      const method =
-        order.paymentMethod ||
-        order.payment_method ||
-        order.settlement?.paymentMethod;
-
-      return normalizeMethod(method) === "mpesa";
+      return normalizeMethod(
+        getPaymentMethod(order)
+      ) === "mpesa";
     });
 
     const emolaOrders = paidOrders.filter(order => {
-      const method =
-        order.paymentMethod ||
-        order.payment_method ||
-        order.settlement?.paymentMethod;
-
-      return normalizeMethod(method) === "emola";
+      return normalizeMethod(
+        getPaymentMethod(order)
+      ) === "emola";
     });
 
     const totalVendasPorMetodo = vendasRealizadas;
 
     const mpesaPercent = totalVendasPorMetodo > 0
-      ? (mpesaOrders.length / totalVendasPorMetodo) * 100
+      ? (
+          mpesaOrders.length /
+          totalVendasPorMetodo
+        ) * 100
       : 0;
 
     const emolaPercent = totalVendasPorMetodo > 0
-      ? (emolaOrders.length / totalVendasPorMetodo) * 100
+      ? (
+          emolaOrders.length /
+          totalVendasPorMetodo
+        ) * 100
       : 0;
 
     return res.status(200).json({
       success: true,
+
       period,
 
       financeiro: {
