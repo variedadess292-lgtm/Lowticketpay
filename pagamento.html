@@ -473,7 +473,6 @@ footer {
       A CARREGAR PRODUTO...
     </button>
 
-    <!-- TEMPORIZADOR -->
     <div id="timerBox" class="timer-box">
       <div class="timer-label">TEMPO PARA SOLICITAR O PIN</div>
       <div id="timerDisplay" class="timer-display">01:00</div>
@@ -505,7 +504,6 @@ const productId =
   params.get("productId") ||
   params.get("id");
 
-/* REFERÊNCIA DO AFILIADO */
 const affiliateId = params.get("ref") || null;
 
 let selectedMethod = "mpesa";
@@ -514,7 +512,6 @@ let pollingTimer = null;
 let paymentInProgress = false;
 let currentProduct = null;
 
-/* TEMPORIZADOR */
 let pinTimer = null;
 let pinEndTime = null;
 let pinSeconds = 60;
@@ -542,7 +539,7 @@ function showMessage(text, type = "error") {
   message.className = "message " + type;
 }
 
-/* FUNÇÕES DO TEMPORIZADOR */
+/* TEMPORIZADOR */
 
 function renderPinTimer() {
   const minutes = Math.floor(pinSeconds / 60);
@@ -617,7 +614,7 @@ function hidePinTimer() {
   timerBox.style.display = "none";
 }
 
-/* IDENTIFICAR RESPOSTA DE PIN */
+/* IDENTIFICAR CONFIRMAÇÃO DO PIN */
 
 function isPinRequested(result) {
   const state = String(
@@ -625,9 +622,8 @@ function isPinRequested(result) {
   ).toLowerCase().replace(/[\s-]/g, "_");
 
   return (
-    result.initiating === true ||
+    result.initiating === true &&
     [
-      "initiating",
       "pin_requested",
       "pin_sent",
       "awaiting_pin",
@@ -781,7 +777,6 @@ payButton.addEventListener("click", async () => {
     paymentInProgress = true;
     payButton.disabled = true;
 
-    /* Criar encomenda apenas se ainda não existir */
     if (!currentOrderId) {
       payButton.textContent = "A CRIAR ENCOMENDA...";
 
@@ -806,7 +801,6 @@ payButton.addEventListener("click", async () => {
       "success"
     );
 
-    /* INICIAR TEMPORIZADOR ANTES DO PEDIDO À EPAY */
     startPinTimer();
 
     const charge = await apiRequest("charge", {
@@ -815,7 +809,17 @@ payButton.addEventListener("click", async () => {
       phone: number
     });
 
-    /* PARAR QUANDO A API CONFIRMAR A ACEITAÇÃO */
+    console.log("[KLIKPay] Estado da cobrança:", {
+      status: charge.status,
+      state: charge.state,
+      initiating: charge.initiating
+    });
+
+    console.log(
+      "[KLIKPay] PIN confirmado:",
+      isPinRequested(charge)
+    );
+
     if (isPinRequested(charge)) {
       stopPinTimer(true);
     }
