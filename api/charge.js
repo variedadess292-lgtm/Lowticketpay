@@ -148,7 +148,7 @@ export default async function handler(req, res) {
       result = {};
     }
 
-    // Preparar resposta segura
+    // Campos permitidos na resposta
     const allowedFields = [
       "id",
       "status",
@@ -170,33 +170,24 @@ export default async function handler(req, res) {
         .map(key => [key, result[key]])
     );
 
-    // HTTP 2xx: cobrança aceite pela ePay
+    // Atualizar encomenda
     if (response.ok) {
       const updateStart = Date.now();
-
-      const chargeState = result.state || "initiating";
 
       await orderRef.update({
         status: "pending",
         paymentStatus: result.status || "pending",
         paymentMethod: method,
         customerPhone: normalizedPhone,
-        chargeState,
+        chargeState: result.state || "initiating",
         chargeRequestedAt: new Date(),
         paymentFailureMessage: null
       });
 
       timings.firestoreUpdateMs = Date.now() - updateStart;
-
-      // Manter a resposta do checkout alinhada com o Firestore
-      safeResult.state = chargeState;
-
-      if (typeof safeResult.initiating !== "boolean") {
-        safeResult.initiating = true;
-      }
     }
 
-    // Registar tempos e resposta da ePay
+    // Registar tempos e resposta real da ePay
     timings.totalMs = Date.now() - startedAt;
 
     console.log("[KLIKPay][charge timing]", {
@@ -218,6 +209,7 @@ export default async function handler(req, res) {
       });
     }
 
+    // Devolver apenas a resposta real da ePay
     return res.status(200).json(safeResult);
 
   } catch (error) {
