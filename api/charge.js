@@ -10,8 +10,18 @@ export default async function handler(req, res) {
     });
   }
 
+  const startedAt = Date.now();
+  const timings = {};
+  let orderId = null;
+
   try {
-    const { orderId, method, phone } = req.body || {};
+    const {
+      orderId: requestedOrderId,
+      method,
+      phone
+    } = req.body || {};
+
+    orderId = requestedOrderId;
 
     if (
       typeof orderId !== "string" ||
@@ -49,8 +59,13 @@ export default async function handler(req, res) {
       });
     }
 
+    // Buscar encomenda
+    const dbReadStart = Date.now();
+
     const orderRef = db.collection("transacoes").doc(orderId);
     const orderSnap = await orderRef.get();
+
+    timings.firestoreReadMs = Date.now() - dbReadStart;
 
     if (!orderSnap.exists) {
       return res.status(404).json({
@@ -89,6 +104,9 @@ export default async function handler(req, res) {
       throw new Error("EPAY_SECRET_KEY não configurada.");
     }
 
+    // Solicitar cobrança à ePay
+    const providerStart = Date.now();
+
     const response = await fetch(
       `${EPAY_URL}/${encodeURIComponent(order.epayPaymentId)}/charge`,
       {
@@ -107,6 +125,11 @@ export default async function handler(req, res) {
       }
     );
 
+    timings.epayRequestMs = Date.now() - providerStart;
+
+    // Processar resposta
+    const parseStart = Date.now();
+
     let result = {};
 
     try {
@@ -114,6 +137,8 @@ export default async function handler(req, res) {
     } catch {
       result = {};
     }
+
+    timings.epayResponseParseMs = Date.now() - parseStart;
 
     const allowedFields = [
       "id",
@@ -136,7 +161,10 @@ export default async function handler(req, res) {
         .map(key => [key, result[key]])
     );
 
+    // Atualizar encomenda
     if (response.ok) {
+      const updateStart = Date.now();
+
       await orderRef.update({
         status: "pending",
         paymentStatus: result.status || "pending",
@@ -146,12 +174,30 @@ export default async function handler(req, res) {
         chargeRequestedAt: new Date(),
         paymentFailureMessage: null
       });
+
+      timings.firestoreUpdateMs = Date.now() - updateStart;
     }
+
+    // Registar tempos
+    timings.totalMs = Date.now() - startedAt;
+
+    console.log("[KLIKPay][charge timing]", {
+      orderId,
+      method,
+      httpStatus: response.status,
+      ...timings
+    });
 
     return res.status(response.status).json(safeResult);
 
   } catch (error) {
-    console.error("Charge error:", error.message);
+    timings.totalMs = Date.now() - startedAt;
+
+    console.error("[KLIKPay][charge error]", {
+      orderId,
+      message: error.message,
+      ...timings
+    });
 
     return res.status(500).json({
       error: "Não foi possível iniciar a cobrança."
