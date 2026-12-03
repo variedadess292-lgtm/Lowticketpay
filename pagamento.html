@@ -10,319 +10,255 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+:root {
+  --bg: #080808;
+  --card: #111111;
+  --border: #242424;
+  --green: #70df39;
+  --text: #ffffff;
+  --muted: #999999;
+  --danger: #ff5555;
 }
 
-:root {
-  --green: #6EDC82;
-  --background: #0b0b0b;
-  --card: #151515;
-  --border: #292929;
-  --muted: #858585;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  background: var(--background);
-  color: #fff;
-  font-family: 'Plus Jakarta Sans', sans-serif;
   min-height: 100vh;
-}
-
-header {
-  height: 68px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 7%;
-}
-
-.logo img {
-  width: 125px;
-  max-height: 40px;
-  object-fit: contain;
-  object-position: left center;
-}
-
-.secure {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.secure span {
-  color: var(--green);
-  margin-right: 5px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  padding: 24px 16px;
 }
 
 .container {
   width: 100%;
-  max-width: 480px;
-  margin: 45px auto;
-  padding: 0 20px;
+  max-width: 460px;
+  margin: 0 auto;
 }
 
-.heading {
-  margin-bottom: 25px;
+.header {
+  text-align: center;
+  margin-bottom: 26px;
 }
 
-.heading h1 {
-  font-size: 25px;
-  font-weight: 800;
-  margin-bottom: 8px;
+.logo {
+  width: 145px;
+  max-height: 55px;
+  object-fit: contain;
+  margin-bottom: 12px;
 }
 
-.heading p {
+.header p {
+  font-size: 13px;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 16px;
 }
 
 .product {
   display: flex;
   align-items: center;
-  gap: 18px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 30px;
+  gap: 14px;
 }
 
 .product-image {
-  width: 125px;
-  height: 145px;
+  width: 76px;
+  height: 76px;
   flex-shrink: 0;
-  background: #202020;
-  border-radius: 9px;
-  overflow: hidden;
-}
-
-.product-image img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  display: block;
+  border-radius: 12px;
+  background: #222;
 }
 
 .product-info {
-  flex: 1;
   min-width: 0;
 }
 
 .product-info h2 {
   font-size: 15px;
-  font-weight: 800;
-  line-height: 1.5;
-  margin-bottom: 8px;
+  font-weight: 700;
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
 }
 
 .product-info p {
+  font-size: 12px;
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.7;
 }
 
 .price {
-  font-size: 21px;
-  font-weight: 800;
   color: var(--green);
-  margin-top: 12px;
+  font-size: 19px;
+  font-weight: 800;
+  margin-top: 7px;
 }
 
 .section-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   margin-bottom: 17px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  color: #cccccc;
+  margin-bottom: 8px;
 }
 
 .field {
   margin-bottom: 17px;
 }
 
-.field label {
-  display: block;
-  font-size: 12px;
-  color: #b7b7b7;
-  margin-bottom: 8px;
-}
-
-.field input {
+input {
   width: 100%;
   height: 49px;
-  background: var(--card);
+  border-radius: 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0 14px;
+  background: #090909;
   color: white;
-  outline: none;
+  padding: 0 14px;
   font-family: inherit;
   font-size: 13px;
-  transition: .2s;
+  outline: none;
 }
 
-.field input:focus {
+input:focus {
   border-color: var(--green);
 }
 
-.field input::placeholder {
-  color: #626262;
+input::placeholder {
+  color: #666;
 }
 
 .methods {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 9px;
+  margin-bottom: 19px;
 }
 
 .method {
-  height: 83px;
+  min-height: 72px;
+  background: #090909;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--card);
+  border-radius: 11px;
   color: white;
   cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-family: inherit;
-  transition: .2s;
-}
-
-.method:hover {
-  border-color: #555;
+  align-items: center;
+  gap: 7px;
 }
 
 .method.active {
   border-color: var(--green);
-  background: #17221a;
+  background: rgba(112, 223, 57, .08);
 }
 
-.method img {
-  width: 48px;
-  height: 32px;
-  object-fit: contain;
-  display: block;
+.method-icon {
+  font-size: 19px;
 }
 
-.method strong {
+.phone-help {
+  color: var(--muted);
   font-size: 11px;
+  margin-top: 7px;
 }
 
 .pay-button {
   width: 100%;
-  height: 52px;
-  background: var(--green);
-  color: #071009;
+  min-height: 52px;
   border: none;
-  border-radius: 9px;
+  border-radius: 11px;
+  background: var(--green);
+  color: #071000;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
-  margin-top: 8px;
   transition: .2s;
 }
 
-.pay-button:hover {
-  background: #83e995;
-}
-
 .pay-button:disabled {
-  opacity: .6;
+  opacity: .55;
   cursor: not-allowed;
-}
-
-.security-note {
-  text-align: center;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 17px;
-  line-height: 1.7;
 }
 
 .message {
   display: none;
-  margin-top: 15px;
   padding: 13px;
-  border-radius: 8px;
-  font-size: 11px;
+  border-radius: 10px;
+  margin-top: 15px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
 .message.error {
   display: block;
-  color: #ffaaaa;
-  background: #35191d;
+  color: #ff7777;
+  background: rgba(255, 60, 60, .08);
+  border: 1px solid rgba(255, 60, 60, .2);
 }
 
 .message.success {
   display: block;
-  color: #a9f28d;
-  background: #142b1b;
+  color: var(--green);
+  background: rgba(112, 223, 57, .08);
+  border: 1px solid rgba(112, 223, 57, .2);
 }
 
-footer {
+.message.info {
+  display: block;
+  color: #cccccc;
+  background: #191919;
+  border: 1px solid var(--border);
+}
+
+.security {
   text-align: center;
-  color: #555;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+  margin-top: 20px;
+}
+
+.security strong {
+  color: #ddd;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 18px;
+  color: #666;
   font-size: 10px;
-  padding: 25px 15px;
 }
 
-@media(max-width: 500px) {
-  header {
-    padding: 0 18px;
+@media (max-width: 360px) {
+  .card {
+    padding: 17px;
   }
 
-  .container {
-    margin: 32px auto;
-    padding: 0 16px;
+  .methods {
+    gap: 6px;
   }
 
-  .heading h1 {
-    font-size: 23px;
-  }
-
-  .product {
-    gap: 12px;
-    padding: 11px;
-  }
-
-  .product-image {
-    width: 115px;
-    height: 135px;
-  }
-
-  .product-info h2 {
-    font-size: 13px;
-  }
-
-  .product-info p {
+  .method {
     font-size: 10px;
-  }
-
-  .price {
-    font-size: 19px;
-  }
-}
-
-@media(max-width: 350px) {
-  .product-image {
-    width: 95px;
-    height: 120px;
-  }
-
-  .product {
-    gap: 10px;
-  }
-
-  .product-info h2 {
-    font-size: 12px;
   }
 }
 </style>
@@ -330,129 +266,139 @@ footer {
 
 <body>
 
-<header>
-  <div class="logo">
-    <img src="assets/klikpay.png" alt="KLIKPay">
-  </div>
+<div class="container">
 
-  <div class="secure">
-    <span>🔒</span> Pagamento seguro
-  </div>
-</header>
+  <header class="header">
+    <img
+      src="assets/klikpay.png"
+      alt="KLIKPay"
+      class="logo"
+      onerror="this.style.display='none'"
+    >
+    <p>Finaliza a tua compra com segurança</p>
+  </header>
 
-<main class="container">
-
-  <div class="heading">
-    <h1>Finaliza a tua compra.</h1>
-    <p>Preenche os teus dados para receberes o produto.</p>
-  </div>
-
-  <section class="product">
-    <div class="product-image">
+  <div class="card">
+    <div class="product">
       <img
         id="productImage"
-        src="assets/produto-placeholder.png"
-        alt="Imagem do produto"
+        class="product-image"
+        src="assets/placeholder.png"
+        alt="Produto"
       >
+
+      <div class="product-info">
+        <h2 id="productName">A carregar produto...</h2>
+        <p>Pagamento seguro</p>
+        <div class="price" id="productPrice">-- MT</div>
+      </div>
+    </div>
+  </div>
+
+  <form id="checkoutForm">
+
+    <div class="card">
+      <h3 class="section-title">Dados do comprador</h3>
+
+      <div class="field">
+        <label for="customerName">Nome completo</label>
+        <input
+          id="customerName"
+          type="text"
+          placeholder="Introduza o seu nome"
+          minlength="2"
+          autocomplete="name"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="customerEmail">E-mail (opcional)</label>
+        <input
+          id="customerEmail"
+          type="email"
+          placeholder="exemplo@email.com"
+          autocomplete="email"
+        >
+      </div>
     </div>
 
-    <div class="product-info">
-      <h2 id="productName">A carregar produto...</h2>
+    <div class="card">
+      <h3 class="section-title">Método de pagamento</h3>
 
-      <p id="productDescription">
-        A carregar informações...
-      </p>
+      <div class="methods">
 
-      <div class="price" id="productPrice">...</div>
-    </div>
-  </section>
+        <button
+          type="button"
+          class="method active"
+          data-method="mpesa"
+        >
+          <span class="method-icon">📱</span>
+          M-Pesa
+        </button>
 
-  <section>
-    <h3 class="section-title">Os teus dados</h3>
+        <button
+          type="button"
+          class="method"
+          data-method="emola"
+        >
+          <span class="method-icon">📲</span>
+          e-Mola
+        </button>
 
-    <div class="field">
-      <label for="name">Nome completo</label>
-      <input
-        id="name"
-        type="text"
-        placeholder="O teu nome completo"
-        autocomplete="name"
-        required
+        <button
+          type="button"
+          class="method"
+          data-method="izi"
+        >
+          <span class="method-icon">💳</span>
+          IZI
+        </button>
+
+      </div>
+
+      <div class="field">
+        <label for="customerPhone">Número de telefone</label>
+
+        <input
+          id="customerPhone"
+          type="tel"
+          placeholder="84xxxxxxx"
+          autocomplete="tel"
+          inputmode="tel"
+          required
+        >
+
+        <p class="phone-help" id="phoneHelp">
+          Introduza o número associado ao M-Pesa.
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        class="pay-button"
+        id="payButton"
       >
-    </div>
-
-    <div class="field">
-      <label for="email">Endereço de e-mail</label>
-      <input
-        id="email"
-        type="email"
-        placeholder="email@exemplo.com"
-        autocomplete="email"
-        required
-      >
-    </div>
-  </section>
-
-  <section>
-    <h3 class="section-title">Método de pagamento</h3>
-
-    <div class="methods">
-
-      <button type="button"
-        class="method active"
-        data-method="mpesa">
-        <img src="assets/mpesa.png" alt="M-Pesa">
-        <strong>M-Pesa</strong>
+        PAGAR AGORA
       </button>
 
-      <button type="button"
-        class="method"
-        data-method="emola">
-        <img src="assets/emola.png" alt="e-Mola">
-        <strong>e-Mola</strong>
-      </button>
-
-      <button type="button"
-        class="method"
-        data-method="izi">
-        <img src="assets/izi.png" alt="IZI">
-        <strong>IZI</strong>
-      </button>
-
+      <div id="message" class="message"></div>
     </div>
 
-    <div class="field">
-      <label for="phone">Número de telefone</label>
-      <input
-        id="phone"
-        type="tel"
-        placeholder="84 XXX XXXX"
-        maxlength="9"
-        inputmode="numeric"
-        autocomplete="tel"
-      >
-    </div>
+  </form>
 
-    <button class="pay-button" id="payButton" type="button" disabled>
-      A CARREGAR PRODUTO...
-    </button>
+  <div class="security">
+    <strong>🔒 Pagamento protegido</strong><br>
+    Os teus dados são processados de forma segura.
+  </div>
 
-    <div id="message" class="message"></div>
+  <div class="footer">
+    Powered by KLIKPay
+  </div>
 
-    <p class="security-note">
-      🔒 Os teus dados são protegidos durante o pagamento.
-    </p>
-  </section>
-
-</main>
-
-<footer>
-  KLIKPay · Checkout seguro
-</footer>
+</div>
 
 <script>
-const API = "/api";
-
 const params = new URLSearchParams(window.location.search);
 
 const productId =
@@ -460,35 +406,45 @@ const productId =
   params.get("productId") ||
   params.get("id");
 
-/* REFERÊNCIA DO AFILIADO */
-const affiliateId = params.get("ref") || null;
+const affiliateId = params.get("ref");
+
+const productName = document.getElementById("productName");
+const productPrice = document.getElementById("productPrice");
+const productImage = document.getElementById("productImage");
+
+const customerName = document.getElementById("customerName");
+const customerEmail = document.getElementById("customerEmail");
+const customerPhone = document.getElementById("customerPhone");
+
+const payButton = document.getElementById("payButton");
+const messageBox = document.getElementById("message");
+const phoneHelp = document.getElementById("phoneHelp");
 
 let selectedMethod = "mpesa";
 let currentOrderId = null;
-let pollingTimer = null;
 let paymentInProgress = false;
-let currentProduct = null;
+let statusCheckInProgress = false;
+let statusTimer = null;
 
-const $ = id => document.getElementById(id);
+function showMessage(text, type = "info") {
+  messageBox.className = "message " + type;
+  messageBox.textContent = text;
+}
 
-const payButton = $("payButton");
-const message = $("message");
-const phone = $("phone");
+function clearMessage() {
+  messageBox.className = "message";
+  messageBox.textContent = "";
+}
 
-function formatMoney(value) {
-  return Number(value).toLocaleString("pt-MZ", {
+function money(value) {
+  return Number(value || 0).toLocaleString("pt-MZ", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   }) + " MT";
 }
 
-function showMessage(text, type = "error") {
-  message.textContent = text;
-  message.className = "message " + type;
-}
-
 async function apiRequest(endpoint, data) {
-  const response = await fetch(`${API}/${endpoint}`, {
+  const response = await fetch("/api/" + endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -496,68 +452,68 @@ async function apiRequest(endpoint, data) {
     body: JSON.stringify(data)
   });
 
-  const result = await response.json().catch(() => ({}));
+  let result = {};
+
+  try {
+    result = await response.json();
+  } catch {
+    result = {};
+  }
 
   if (!response.ok) {
     throw new Error(
-      result.error ||
-      result.message ||
-      "Não foi possível processar o pedido."
+      result.error || "Não foi possível processar o pedido."
     );
   }
 
   return result;
 }
 
-/* CARREGAR PRODUTO */
-
 async function loadProduct() {
   if (!productId) {
-    $("productName").textContent = "Produto não identificado";
-    $("productDescription").textContent =
-      "Abre o checkout através do botão Comprar na Vitrine.";
-
-    showMessage("Não foi indicado o ID do produto.", "error");
-    payButton.textContent = "PRODUTO NÃO IDENTIFICADO";
+    productName.textContent = "Produto não identificado";
+    showMessage("O link de compra é inválido.", "error");
+    payButton.disabled = true;
     return;
   }
 
   try {
     const response = await fetch(
-      `${API}/product-info?id=${encodeURIComponent(productId)}`
+      "/api/product-info?id=" + encodeURIComponent(productId)
     );
 
-    const data = await response.json();
+    let product = {};
 
-    if (!response.ok || !data.product) {
-      throw new Error(data.error || "Produto não encontrado.");
+    try {
+      product = await response.json();
+    } catch {
+      product = {};
     }
 
-    const product = data.product;
-    currentProduct = product;
+    if (!response.ok) {
+      throw new Error(product.error || "Produto não encontrado.");
+    }
 
-    $("productName").textContent = product.nome;
-    $("productDescription").textContent =
-      product.descricao || "Produto digital KLIKPay.";
+    const item = product.product || product;
 
-    $("productPrice").textContent = formatMoney(product.preco);
+    productName.textContent =
+      item.nome || item.name || "Produto KLIKPay";
 
-    payButton.textContent = "PAGAR " + formatMoney(product.preco);
-    payButton.disabled = false;
+    productPrice.textContent = money(
+      item.preco ?? item.price
+    );
 
-    if (product.imagem) {
-      $("productImage").src = product.imagem;
+    if (item.imagem || item.image || item.imageUrl) {
+      productImage.src =
+        item.imagem || item.image || item.imageUrl;
     }
 
   } catch (error) {
-    $("productName").textContent = "Não foi possível carregar o produto.";
-    $("productDescription").textContent = error.message;
-    payButton.textContent = "PRODUTO INDISPONÍVEL";
+    productName.textContent = "Produto indisponível";
+    showMessage(error.message, "error");
     payButton.disabled = true;
   }
 }
-
-/* SELECÇÃO DO MÉTODO */
 
 document.querySelectorAll(".method").forEach(button => {
   button.addEventListener("click", () => {
@@ -568,131 +524,117 @@ document.querySelectorAll(".method").forEach(button => {
     });
 
     button.classList.add("active");
+
     selectedMethod = button.dataset.method;
 
-    if (selectedMethod === "mpesa") {
-      phone.placeholder = "84 XXX XXXX";
-    } else if (selectedMethod === "emola") {
-      phone.placeholder = "86 XXX XXXX";
-    } else {
-      phone.placeholder = "Número de telefone";
-    }
+    const help = {
+      mpesa: "Introduza o número associado ao M-Pesa.",
+      emola: "Introduza o número associado ao e-Mola.",
+      izi: "Introduza o número de telefone para o pagamento IZI."
+    };
+
+    phoneHelp.textContent = help[selectedMethod];
+
+    customerPhone.placeholder =
+      selectedMethod === "mpesa"
+        ? "84xxxxxxx"
+        : selectedMethod === "emola"
+          ? "86xxxxxxx"
+          : "8xxxxxxxx";
   });
 });
 
-/* VALIDAR TELEFONE */
+function validatePhone(phone) {
+  const normalized = phone.replace(/[\s-]/g, "");
 
-function validatePhone(number) {
-  if (!/^\d{9}$/.test(number)) {
-    throw new Error("Introduz um número com 9 dígitos.");
+  if (!/^(\+258)?8[2-7]\d{7}$/.test(normalized)) {
+    throw new Error("Introduza um número de telefone válido.");
   }
 
   if (
     selectedMethod === "mpesa" &&
-    !/^(84|85)\d{7}$/.test(number)
+    !/^(\+258)?8[45]\d{7}$/.test(normalized)
   ) {
-    throw new Error("O M-Pesa requer um número iniciado por 84 ou 85.");
+    throw new Error("M-Pesa requer um número iniciado por 84 ou 85.");
   }
 
   if (
     selectedMethod === "emola" &&
-    !/^(86|87)\d{7}$/.test(number)
+    !/^(\+258)?8[67]\d{7}$/.test(normalized)
   ) {
-    throw new Error("O e-Mola requer um número iniciado por 86 ou 87.");
+    throw new Error("e-Mola requer um número iniciado por 86 ou 87.");
   }
+
+  return normalized;
 }
 
-/* SOLICITAR PAGAMENTO */
+async function createOrder() {
+  const data = {
+    productId,
+    customerName: customerName.value.trim(),
+    customerEmail: customerEmail.value.trim()
+  };
 
-payButton.addEventListener("click", async () => {
-  if (paymentInProgress) return;
+  if (affiliateId) {
+    data.affiliateId = affiliateId;
+  }
 
-  const name = $("name").value.trim();
-  const email = $("email").value.trim();
-  const number = phone.value.replace(/[\s-]/g, "");
+  const result = await apiRequest("checkout", data);
 
-  message.className = "message";
+  if (!result.orderId) {
+    throw new Error("Não foi possível criar a encomenda.");
+  }
+
+  currentOrderId = result.orderId;
+
+  return result;
+}
+
+async function requestCharge() {
+  return await apiRequest("charge", {
+    orderId: currentOrderId,
+    method: selectedMethod,
+    phone: validatePhone(customerPhone.value)
+  });
+}
+
+async function checkPaymentStatus(interval = 5000) {
+  if (!currentOrderId || statusCheckInProgress) return;
+
+  statusCheckInProgress = true;
 
   try {
-    if (!productId || !currentProduct) {
-      throw new Error("Produto não identificado.");
-    }
-
-    if (name.length < 2) {
-      throw new Error("Introduz o teu nome completo.");
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error("Introduz um endereço de e-mail válido.");
-    }
-
-    validatePhone(number);
-
-    paymentInProgress = true;
-    payButton.disabled = true;
-
-    /* Criar encomenda apenas se ainda não existir */
-    if (!currentOrderId) {
-      payButton.textContent = "A CRIAR ENCOMENDA...";
-
-      const order = await apiRequest("checkout", {
-        productId,
-        customerName: name,
-        customerEmail: email,
-        affiliateId
-      });
-
-      currentOrderId = order.orderId;
-
-      if (!currentOrderId) {
-        throw new Error("Não foi possível identificar a encomenda.");
-      }
-    }
-
-    payButton.textContent = "A SOLICITAR COBRANÇA...";
-
-    const charge = await apiRequest("charge", {
-      orderId: currentOrderId,
-      method: selectedMethod,
-      phone: number
-    });
-
-    showMessage(
-      charge.message ||
-      "Pedido enviado. Confirma a solicitação no teu telemóvel.",
-      "success"
+    const response = await fetch(
+      "/api/payment-status?orderId=" +
+      encodeURIComponent(currentOrderId)
     );
 
-    payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
+    let result = {};
 
-    checkPaymentStatus();
+    try {
+      result = await response.json();
+    } catch {
+      result = {};
+    }
 
-  } catch (error) {
-    paymentInProgress = false;
-    payButton.disabled = false;
-    payButton.textContent = "TENTAR NOVAMENTE";
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Não foi possível verificar o pagamento."
+      );
+    }
 
-    showMessage(error.message, "error");
-  }
-});
+    const status = String(
+      result.paymentStatus ||
+      result.status ||
+      ""
+    ).toLowerCase();
 
-/* VERIFICAR PAGAMENTO */
-
-async function checkPaymentStatus() {
-  if (!currentOrderId) return;
-
-  try {
-    const data = await apiRequest("payment-status", {
-      orderId: currentOrderId
-    });
-
-    if (data.status === "paid") {
-      clearTimeout(pollingTimer);
-
-      paymentInProgress = false;
+    if (["paid", "approved", "success", "successful"].includes(status)) {
+      clearInterval(statusTimer);
+      statusTimer = null;
 
       showMessage(
-        "Pagamento confirmado! A tua compra foi concluída com sucesso.",
+        "Pagamento confirmado com sucesso! Obrigado pela compra.",
         "success"
       );
 
@@ -702,57 +644,109 @@ async function checkPaymentStatus() {
       return;
     }
 
-    if (data.status === "failed") {
-      clearTimeout(pollingTimer);
-
-      paymentInProgress = false;
-      payButton.disabled = false;
-      payButton.textContent = "TENTAR NOVAMENTE";
+    if (["failed", "rejected", "cancelled", "canceled"].includes(status)) {
+      clearInterval(statusTimer);
+      statusTimer = null;
 
       showMessage(
-        data.rejection_message ||
-        "O pagamento não foi aprovado. Podes tentar novamente.",
+        result.message || "O pagamento não foi aprovado. Verifique e tente novamente.",
         "error"
       );
+
+      payButton.textContent = "TENTAR NOVAMENTE";
+      payButton.disabled = false;
 
       return;
     }
 
     showMessage(
-      "Aguardando confirmação no telemóvel...",
-      "success"
-    );
-
-    const seconds = Math.max(
-      5,
-      Number(data.polling_interval) || 5
-    );
-
-    pollingTimer = setTimeout(
-      checkPaymentStatus,
-      seconds * 1000
+      "Aguardando confirmação do pagamento. Confirma o pedido no teu telemóvel.",
+      "info"
     );
 
   } catch (error) {
-    showMessage(
-      "Não foi possível consultar o pagamento. Vamos tentar novamente.",
-      "error"
-    );
+    console.error("Payment status error:", error);
+  } finally {
+    statusCheckInProgress = false;
+  }
 
-    pollingTimer = setTimeout(
-      checkPaymentStatus,
-      7000
+  if (currentOrderId && !statusTimer) {
+    statusTimer = setInterval(
+      () => checkPaymentStatus(interval),
+      interval
     );
   }
 }
 
-/* INICIAR */
+document.getElementById("checkoutForm").addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    if (paymentInProgress) return;
+
+    clearMessage();
+
+    if (!customerName.value.trim() ||
+        customerName.value.trim().length < 2) {
+      showMessage("Introduza o seu nome completo.", "error");
+      return;
+    }
+
+    try {
+      validatePhone(customerPhone.value);
+    } catch (error) {
+      showMessage(error.message, "error");
+      return;
+    }
+
+    paymentInProgress = true;
+    payButton.disabled = true;
+    payButton.textContent = "A PROCESSAR...";
+
+    try {
+      if (!currentOrderId) {
+        showMessage("A criar a encomenda...", "info");
+        await createOrder();
+      }
+
+      showMessage(
+        "A solicitar pagamento. Aguarda o pedido de PIN no telemóvel...",
+        "info"
+      );
+
+      payButton.textContent = "A SOLICITAR PIN...";
+
+      const chargeResult = await requestCharge();
+
+      const pollingInterval = Math.max(
+        3000,
+        Number(chargeResult.polling_interval || 5) * 1000
+      );
+
+      paymentInProgress = false;
+
+      payButton.disabled = false;
+      payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
+
+      showMessage(
+        "Pedido enviado. Introduz o PIN no teu telemóvel para confirmar o pagamento.",
+        "success"
+      );
+
+      checkPaymentStatus(pollingInterval);
+
+    } catch (error) {
+      paymentInProgress = false;
+      payButton.disabled = false;
+      payButton.textContent = "TENTAR NOVAMENTE";
+
+      showMessage(error.message, "error");
+    }
+  }
+);
 
 loadProduct();
-
-window.addEventListener("beforeunload", () => {
-  clearTimeout(pollingTimer);
-});
 </script>
 
 </body>
