@@ -516,6 +516,7 @@ let currentProduct = null;
 
 /* TEMPORIZADOR */
 let pinTimer = null;
+let pinEndTime = null;
 let pinSeconds = 60;
 let pinRequested = false;
 
@@ -552,11 +553,35 @@ function renderPinTimer() {
     String(seconds).padStart(2, "0");
 }
 
+function updatePinTimer() {
+  if (!pinEndTime || pinRequested) return;
+
+  const remaining = Math.max(
+    0,
+    Math.ceil((pinEndTime - Date.now()) / 1000)
+  );
+
+  pinSeconds = remaining;
+  renderPinTimer();
+
+  if (remaining <= 0) {
+    clearInterval(pinTimer);
+    pinTimer = null;
+    pinEndTime = null;
+
+    timerDisplay.textContent = "00:00";
+
+    timerHelp.textContent =
+      "O tempo terminou. Continuamos a aguardar a resposta da ePay.";
+  }
+}
+
 function startPinTimer() {
   stopPinTimer();
 
   pinSeconds = 60;
   pinRequested = false;
+  pinEndTime = Date.now() + 60000;
 
   timerBox.classList.add("visible");
   timerBox.style.display = "block";
@@ -566,22 +591,7 @@ function startPinTimer() {
 
   renderPinTimer();
 
-  pinTimer = setInterval(() => {
-    if (pinSeconds > 0) {
-      pinSeconds--;
-      renderPinTimer();
-    }
-
-    if (pinSeconds <= 0) {
-      clearInterval(pinTimer);
-      pinTimer = null;
-
-      timerDisplay.textContent = "00:00";
-
-      timerHelp.textContent =
-        "O tempo terminou. Continuamos a aguardar a resposta da ePay.";
-    }
-  }, 1000);
+  pinTimer = setInterval(updatePinTimer, 200);
 }
 
 function stopPinTimer(requested = false) {
@@ -589,6 +599,8 @@ function stopPinTimer(requested = false) {
     clearInterval(pinTimer);
     pinTimer = null;
   }
+
+  pinEndTime = null;
 
   if (requested) {
     pinRequested = true;
@@ -803,7 +815,7 @@ payButton.addEventListener("click", async () => {
       phone: number
     });
 
-    /* PARAR IMEDIATAMENTE QUANDO O PIN FOR SOLICITADO */
+    /* PARAR QUANDO A API CONFIRMAR A ACEITAÇÃO */
     if (isPinRequested(charge)) {
       stopPinTimer(true);
     }
@@ -823,7 +835,7 @@ payButton.addEventListener("click", async () => {
   } catch (error) {
     paymentInProgress = false;
 
-    stopPinTimer();
+    hidePinTimer();
 
     payButton.disabled = false;
     payButton.textContent = "TENTAR NOVAMENTE";
