@@ -23,7 +23,7 @@ async function epayRequest(url, secretKey) {
 
   if (!response.ok) {
     const error = new Error(
-      result.message || "Não foi possível consultar a ePay."
+      result.message || "Erro ao consultar pagamento na ePay."
     );
 
     error.status = response.status;
@@ -41,6 +41,24 @@ function moneyInCents(value) {
   }
 
   return Math.round(number * 100);
+}
+
+function getPaymentAmount(payment) {
+  if (payment.amount_cents !== undefined) {
+    return Math.round(Number(payment.amount_cents));
+  }
+
+  return moneyInCents(payment.amount);
+}
+
+function failureMessage(status, chargeStatus) {
+  return (
+    chargeStatus.rejection_message ||
+    chargeStatus.message ||
+    (status === "cancelled"
+      ? "O pagamento foi cancelado."
+      : "O pagamento não foi aprovado.")
+  );
 }
 
 export default async function handler(req, res) {
@@ -77,7 +95,7 @@ export default async function handler(req, res) {
 
     const order = orderSnap.data();
 
-    // Uma encomenda já liquidada não precisa de nova consulta.
+    // Se já foi liquidada, não consulta novamente.
     if (order.settlementStatus === "settled") {
       return res.status(200).json({
         success: true,
@@ -114,44 +132,51 @@ export default async function handler(req, res) {
 
     const paymentId = String(order.epayPaymentId);
 
-    // Consulta o estado real do pedido de PIN.
+    // Consultar o estado da cobrança.
     const chargeStatus = await epayRequest(
       `${EPAY_URL}/${encodeURIComponent(paymentId)}/status`,
       secretKey
     );
 
     const status = String(
-      chargeStatus.status || ""
+      chargeStatus.status ||
+      chargeStatus.state ||
+      ""
     ).toLowerCase();
 
     // PAGAMENTO CONFIRMADO
     if (status === "paid") {
-
-      // Confirma os dados do pagamento na ePay.
+      // Consultar os detalhes completos do pagamento.
       const payment = await epayRequest(
         `${EPAY_URL}/${encodeURIComponent(paymentId)}`,
         secretKey
       );
 
-      if (
-        String(payment.id) !== paymentId ||
-        String(payment.external_reference) !== orderId
-      ) {
+      const confirmedPaymentId = String(
+        payment.id || paymentId
+      );
+
+      const confirmedOrderId = String(
+        payment.external_reference || ""
+      );
+
+      if (confirmedPaymentId !== paymentId) {
         throw new Error(
-          "O pagamento não corresponde à encomenda."
+          "O identificador do pagamento não corresponde."
         );
       }
 
-      const receivedAmount = moneyInCents(
-        payment.amount
-      );
+      if (confirmedOrderId !== orderId) {
+        throw new Error(
+          "A referência da encomenda não corresponde."
+        );
+      }
 
-      const expectedAmount = moneyInCents(
-        order.amount
-      );
+      const receivedAmount = getPaymentAmount(payment);
+      const expectedAmount = moneyInCents(order.amount);
 
       if (
-        payment.currency !== "MZN" ||
+        String(payment.currency || "").toUpperCase() !== "MZN" ||
         !Number.isFinite(receivedAmount) ||
         receivedAmount !== expectedAmount
       ) {
@@ -160,11 +185,13 @@ export default async function handler(req, res) {
         );
       }
 
-      // Liquidação protegida contra duplicações.
+      // Creditar vendedor e afiliado apenas uma vez.
       await settlePaidOrder(orderId, {
         paid_at: payment.paid_at || null,
         payment_method:
+          payment.payment_method ||
           payment.payment_type ||
+          chargeStatus.payment_method ||
           chargeStatus.payment_type ||
           order.paymentMethod ||
           null
@@ -182,9 +209,10 @@ export default async function handler(req, res) {
       status === "failed" ||
       status === "cancelled"
     ) {
-      const rejectionMessage =
-        chargeStatus.rejection_message ||
-        paymentFailureMessage(status);
+      const rejectionMessage = failureMessage(
+        status,
+        chargeStatus
+      );
 
       await db.runTransaction(async transaction => {
         const freshOrder = await transaction.get(orderRef);
@@ -195,7 +223,7 @@ export default async function handler(req, res) {
 
         const freshData = freshOrder.data();
 
-        // Nunca substituir um pagamento já liquidado.
+        // Nunca alterar uma encomenda já liquidada.
         if (
           freshData.settlementStatus === "settled" ||
           freshData.status === "paid"
@@ -213,10 +241,11 @@ export default async function handler(req, res) {
       });
 
       const latestOrder = await orderRef.get();
+      const latestData = latestOrder.data();
 
       if (
-        latestOrder.data()?.settlementStatus === "settled" ||
-        latestOrder.data()?.status === "paid"
+        latestData?.settlementStatus === "settled" ||
+        latestData?.status === "paid"
       ) {
         return res.status(200).json({
           success: true,
@@ -232,8 +261,12 @@ export default async function handler(req, res) {
       });
     }
 
-    // PAGAMENTO AINDA PENDENTE
-    if (status === "pending") {
+    // PAGAMENTO PENDENTE
+    if (
+      status === "pending" ||
+      status === "initiating" ||
+      status === "processing"
+    ) {
       return res.status(200).json({
         success: true,
         status: "pending",
@@ -248,12 +281,13 @@ export default async function handler(req, res) {
     }
 
     console.error(
-      "Estado desconhecido da ePay:",
-      status
+      "Estado devolvido pela ePay:",
+      status,
+      chargeStatus
     );
 
     return res.status(502).json({
-      error: "A ePay devolveu um estado de pagamento desconhecido."
+      error: "Estado de pagamento não reconhecido pela KLIKPay."
     });
 
   } catch (error) {
@@ -274,12 +308,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
-function paymentFailureMessage(status) {
-  if (status === "cancelled") {
-    return "O pagamento foi cancelado.";
-  }
-
-  return "O pagamento não foi aprovado.";
-}
-
