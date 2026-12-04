@@ -460,6 +460,7 @@ const productId =
   params.get("productId") ||
   params.get("id");
 
+/* REFERÊNCIA DO AFILIADO */
 const affiliateId = params.get("ref") || null;
 
 let selectedMethod = "mpesa";
@@ -601,22 +602,6 @@ function validatePhone(number) {
   }
 }
 
-/* AGENDAR CONSULTA */
-
-function schedulePaymentCheck(seconds) {
-  clearTimeout(pollingTimer);
-
-  const interval = Math.max(
-    5,
-    Number(seconds) || 5
-  );
-
-  pollingTimer = setTimeout(
-    checkPaymentStatus,
-    interval * 1000
-  );
-}
-
 /* SOLICITAR PAGAMENTO */
 
 payButton.addEventListener("click", async () => {
@@ -646,6 +631,7 @@ payButton.addEventListener("click", async () => {
     paymentInProgress = true;
     payButton.disabled = true;
 
+    /* Criar encomenda apenas se ainda não existir */
     if (!currentOrderId) {
       payButton.textContent = "A CRIAR ENCOMENDA...";
 
@@ -679,13 +665,7 @@ payButton.addEventListener("click", async () => {
 
     payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
 
-    /* PRIMEIRA CONSULTA: intervalo indicado pela ePay */
-    const firstInterval = Math.max(
-      5,
-      Number(charge.polling_interval) || 8
-    );
-
-    schedulePaymentCheck(firstInterval);
+    checkPaymentStatus();
 
   } catch (error) {
     paymentInProgress = false;
@@ -699,7 +679,7 @@ payButton.addEventListener("click", async () => {
 /* VERIFICAR PAGAMENTO */
 
 async function checkPaymentStatus() {
-  if (!currentOrderId || !paymentInProgress) return;
+  if (!currentOrderId) return;
 
   try {
     const data = await apiRequest("payment-status", {
@@ -743,13 +723,15 @@ async function checkPaymentStatus() {
       "success"
     );
 
-    /* CONSULTAS SEGUINTES: respeitar o intervalo da ePay */
-    const nextInterval = Math.max(
+    const seconds = Math.max(
       5,
       Number(data.polling_interval) || 5
     );
 
-    schedulePaymentCheck(nextInterval);
+    pollingTimer = setTimeout(
+      checkPaymentStatus,
+      seconds * 1000
+    );
 
   } catch (error) {
     showMessage(
@@ -757,7 +739,10 @@ async function checkPaymentStatus() {
       "error"
     );
 
-    schedulePaymentCheck(7);
+    pollingTimer = setTimeout(
+      checkPaymentStatus,
+      7000
+    );
   }
 }
 
