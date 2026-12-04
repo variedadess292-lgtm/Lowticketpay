@@ -25,6 +25,8 @@ export default async function handler(req, res) {
 
     if (
       typeof orderId !== "string" ||
+      !orderId.trim() ||
+      orderId.length > 100 ||
       !["mpesa", "emola", "izi"].includes(method) ||
       typeof phone !== "string"
     ) {
@@ -59,7 +61,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Buscar encomenda
     const dbReadStart = Date.now();
 
     const orderRef = db.collection("transacoes").doc(orderId);
@@ -104,7 +105,6 @@ export default async function handler(req, res) {
       throw new Error("EPAY_SECRET_KEY não configurada.");
     }
 
-    // Solicitar cobrança à ePay
     const providerStart = Date.now();
 
     const response = await fetch(
@@ -127,7 +127,6 @@ export default async function handler(req, res) {
 
     timings.epayRequestMs = Date.now() - providerStart;
 
-    // Processar resposta da ePay
     const parseStart = Date.now();
 
     let result = {};
@@ -148,7 +147,6 @@ export default async function handler(req, res) {
       result = {};
     }
 
-    // Campos permitidos na resposta
     const allowedFields = [
       "id",
       "status",
@@ -170,7 +168,6 @@ export default async function handler(req, res) {
         .map(key => [key, result[key]])
     );
 
-    // Atualizar encomenda
     if (response.ok) {
       const updateStart = Date.now();
 
@@ -179,15 +176,33 @@ export default async function handler(req, res) {
         paymentStatus: result.status || "pending",
         paymentMethod: method,
         customerPhone: normalizedPhone,
-        chargeState: result.state || "initiating",
+
+        // Guardar apenas o estado realmente recebido.
+        chargeState: result.state ?? null,
+
+        chargeInitiating:
+          typeof result.initiating === "boolean"
+            ? result.initiating
+            : null,
+
+        chargeRemainingSeconds:
+          Number.isFinite(Number(result.remaining_seconds))
+            ? Number(result.remaining_seconds)
+            : null,
+
+        chargeTimeout:
+          Number.isFinite(Number(result.timeout))
+            ? Number(result.timeout)
+            : null,
+
         chargeRequestedAt: new Date(),
-        paymentFailureMessage: null
+        paymentFailureMessage: null,
+        updatedAt: new Date()
       });
 
       timings.firestoreUpdateMs = Date.now() - updateStart;
     }
 
-    // Registar tempos e resposta real da ePay
     timings.totalMs = Date.now() - startedAt;
 
     console.log("[KLIKPay][charge timing]", {
@@ -209,7 +224,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Devolver apenas a resposta real da ePay
     return res.status(200).json(safeResult);
 
   } catch (error) {
