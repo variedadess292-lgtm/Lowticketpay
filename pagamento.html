@@ -403,24 +403,12 @@ footer {
 
     <div class="field">
       <label for="name">Nome completo</label>
-      <input
-        id="name"
-        type="text"
-        placeholder="O teu nome completo"
-        autocomplete="name"
-        required
-      >
+      <input id="name" type="text" placeholder="O teu nome completo" autocomplete="name" required>
     </div>
 
     <div class="field">
       <label for="email">Endereço de e-mail</label>
-      <input
-        id="email"
-        type="email"
-        placeholder="email@exemplo.com"
-        autocomplete="email"
-        required
-      >
+      <input id="email" type="email" placeholder="email@exemplo.com" autocomplete="email" required>
     </div>
   </section>
 
@@ -428,7 +416,6 @@ footer {
     <h3 class="section-title">Método de pagamento</h3>
 
     <div class="methods">
-
       <button type="button" class="method active" data-method="mpesa">
         <img src="assets/mpesa.png" alt="M-Pesa">
         <strong>M-Pesa</strong>
@@ -443,19 +430,11 @@ footer {
         <img src="assets/izi.png" alt="IZI">
         <strong>IZI</strong>
       </button>
-
     </div>
 
     <div class="field">
       <label for="phone">Número de telefone</label>
-      <input
-        id="phone"
-        type="tel"
-        placeholder="84 XXX XXXX"
-        maxlength="9"
-        inputmode="numeric"
-        autocomplete="tel"
-      >
+      <input id="phone" type="tel" placeholder="84 XXX XXXX" maxlength="9" inputmode="numeric" autocomplete="tel">
     </div>
 
     <button class="pay-button" id="payButton" type="button" disabled>
@@ -463,12 +442,8 @@ footer {
     </button>
 
     <div id="timerBox" class="timer-box">
-      <div class="timer-label">
-        TEMPO DE PROCESSAMENTO DA COBRANÇA
-      </div>
-
+      <div class="timer-label">TEMPO DE PROCESSAMENTO DA COBRANÇA</div>
       <div id="timerDisplay" class="timer-display">00:00</div>
-
       <div id="timerHelp" class="timer-help">
         A aguardar resposta da ePay.
       </div>
@@ -488,6 +463,8 @@ footer {
 </footer>
 
 <script>
+"use strict";
+
 const API = "/api";
 
 const params = new URLSearchParams(window.location.search);
@@ -534,6 +511,15 @@ function showMessage(text, type = "error") {
   message.className = "message " + type;
 }
 
+/* CONTROLAR CONSULTAS DO PAGAMENTO */
+
+function stopPolling() {
+  if (pollingTimer) {
+    clearTimeout(pollingTimer);
+    pollingTimer = null;
+  }
+}
+
 /* TEMPORIZADOR */
 
 function renderPinTimer() {
@@ -572,16 +558,11 @@ function updatePinTimer() {
 
   if (pinSeconds <= 0) {
     stopPinTimer();
-
     timerHelp.textContent =
       "A ePay continua a processar. Aguarda a confirmação no telemóvel.";
   }
 }
 
-/*
-  Estes estados só são tratados como pedido de PIN
-  quando a ePay os devolver explicitamente.
-*/
 function isPinRequested(data) {
   const state = String(data.state || "")
     .toLowerCase()
@@ -618,15 +599,11 @@ function syncPinTimer(data) {
     return;
   }
 
-  if (data.initiating !== true) {
-    return;
-  }
+  if (data.initiating !== true) return;
 
   const remaining = Number(data.remaining_seconds);
 
-  if (!Number.isFinite(remaining) || remaining <= 0) {
-    return;
-  }
+  if (!Number.isFinite(remaining) || remaining <= 0) return;
 
   const now = Date.now();
 
@@ -641,7 +618,6 @@ function syncPinTimer(data) {
       "A ePay está a processar a cobrança. Aguarda no teu telemóvel.";
 
     renderPinTimer();
-
     pinTimer = setInterval(updatePinTimer, 250);
     return;
   }
@@ -651,7 +627,6 @@ function syncPinTimer(data) {
     Math.ceil((pinEndTime - now) / 1000)
   );
 
-  // Nunca aumentar o temporizador com uma resposta antiga.
   if (remaining < localRemaining - 2) {
     pinEndTime = now + remaining * 1000;
   }
@@ -842,18 +817,13 @@ payButton.addEventListener("click", async () => {
       "success"
     );
 
-    // Enviar pedido de cobrança.
     const chargePromise = apiRequest("charge", {
       orderId: currentOrderId,
       method: selectedMethod,
       phone: number
     });
 
-    // Consultar estado sem esperar pela resposta da cobrança.
-    pollingTimer = setTimeout(
-      checkPaymentStatus,
-      4000
-    );
+    pollingTimer = setTimeout(checkPaymentStatus, 4000);
 
     try {
       const charge = await chargePromise;
@@ -874,8 +844,7 @@ payButton.addEventListener("click", async () => {
           "success"
         );
 
-        payButton.textContent =
-          "AGUARDANDO CONFIRMAÇÃO...";
+        payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
       }
 
     } catch (chargeError) {
@@ -909,6 +878,8 @@ payButton.addEventListener("click", async () => {
     }
 
   } catch (error) {
+    console.error("[KLIKPay] Erro no checkout:", error);
+
     paymentInProgress = false;
 
     stopPolling();
