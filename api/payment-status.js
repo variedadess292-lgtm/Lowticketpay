@@ -12,6 +12,11 @@ async function readJson(response) {
   }
 }
 
+function validNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 export default async function handler(req, res) {
   const startedAt = Date.now();
   const timings = {};
@@ -43,11 +48,8 @@ export default async function handler(req, res) {
       throw new Error("EPAY_SECRET_KEY não configurada.");
     }
 
-    const orderRef = db
-      .collection("transacoes")
-      .doc(orderId);
+    const orderRef = db.collection("transacoes").doc(orderId);
 
-    // Ler encomenda
     const readStart = Date.now();
     const orderSnap = await orderRef.get();
     timings.firestoreReadMs = Date.now() - readStart;
@@ -87,7 +89,6 @@ export default async function handler(req, res) {
       Accept: "application/json"
     };
 
-    // Consultar estado na ePay
     const statusStart = Date.now();
 
     const statusResponse = await fetch(
@@ -95,12 +96,10 @@ export default async function handler(req, res) {
       { headers }
     );
 
-    timings.epayStatusRequestMs =
-      Date.now() - statusStart;
+    timings.epayStatusRequestMs = Date.now() - statusStart;
 
     const parseStart = Date.now();
     const statusData = await readJson(statusResponse);
-
     timings.statusParseMs = Date.now() - parseStart;
 
     if (!statusResponse.ok) {
@@ -113,27 +112,26 @@ export default async function handler(req, res) {
       });
 
       return res.status(statusResponse.status).json({
-        error: statusData.message ||
+        error:
+          statusData.message ||
           "Não foi possível consultar o pagamento."
       });
     }
 
-    // Campos de estado que queremos observar
     const providerState = {
       status: statusData.status ?? null,
       state: statusData.state ?? null,
-      initiating: statusData.initiating ?? null,
-      remaining_seconds:
-        statusData.remaining_seconds ?? null,
-      timeout: statusData.timeout ?? null,
-      polling_interval:
-        statusData.polling_interval ?? null,
-      rejection_message:
-        statusData.rejection_message ?? null,
+      initiating:
+        typeof statusData.initiating === "boolean"
+          ? statusData.initiating
+          : null,
+      remaining_seconds: validNumber(statusData.remaining_seconds),
+      timeout: validNumber(statusData.timeout),
+      polling_interval: validNumber(statusData.polling_interval),
+      rejection_message: statusData.rejection_message ?? null,
       message: statusData.message ?? null
     };
 
-    // Pagamento confirmado
     if (statusData.status === "paid") {
       const paymentStart = Date.now();
 
@@ -142,8 +140,7 @@ export default async function handler(req, res) {
         { headers }
       );
 
-      timings.epayPaymentRequestMs =
-        Date.now() - paymentStart;
+      timings.epayPaymentRequestMs = Date.now() - paymentStart;
 
       const paymentData = await readJson(paymentResponse);
 
@@ -190,9 +187,7 @@ export default async function handler(req, res) {
           null
       });
 
-      timings.settlementMs =
-        Date.now() - settlementStart;
-
+      timings.settlementMs = Date.now() - settlementStart;
       timings.totalMs = Date.now() - startedAt;
 
       console.log("[KLIKPay][payment-status]", {
@@ -208,7 +203,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Pagamento recusado
     if (statusData.status === "failed") {
       const updateStart = Date.now();
 
@@ -244,19 +238,16 @@ export default async function handler(req, res) {
       ...timings
     });
 
-    // Devolver estado real da ePay
     return res.status(200).json({
-      status: statusData.status,
-      state: statusData.state ?? null,
-      initiating: statusData.initiating || false,
-      remaining_seconds:
-        statusData.remaining_seconds ?? 0,
-      timeout: statusData.timeout ?? null,
+      status: statusData.status ?? null,
+      state: providerState.state,
+      initiating: providerState.initiating,
+      remaining_seconds: providerState.remaining_seconds,
+      timeout: providerState.timeout,
       polling_interval:
-        statusData.polling_interval || 5,
-      rejection_message:
-        statusData.rejection_message || null,
-      message: statusData.message || null
+        providerState.polling_interval || 5,
+      rejection_message: providerState.rejection_message,
+      message: providerState.message
     });
 
   } catch (error) {
