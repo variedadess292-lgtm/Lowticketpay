@@ -238,7 +238,6 @@ header {
   cursor: not-allowed;
 }
 
-/* TEMPORIZADOR */
 .timer-box {
   display: none;
   margin-top: 16px;
@@ -394,11 +393,7 @@ footer {
 
     <div class="product-info">
       <h2 id="productName">A carregar produto...</h2>
-
-      <p id="productDescription">
-        A carregar informações...
-      </p>
-
+      <p id="productDescription">A carregar informações...</p>
       <div class="price" id="productPrice">...</div>
     </div>
   </section>
@@ -434,23 +429,17 @@ footer {
 
     <div class="methods">
 
-      <button type="button"
-        class="method active"
-        data-method="mpesa">
+      <button type="button" class="method active" data-method="mpesa">
         <img src="assets/mpesa.png" alt="M-Pesa">
         <strong>M-Pesa</strong>
       </button>
 
-      <button type="button"
-        class="method"
-        data-method="emola">
+      <button type="button" class="method" data-method="emola">
         <img src="assets/emola.png" alt="e-Mola">
         <strong>e-Mola</strong>
       </button>
 
-      <button type="button"
-        class="method"
-        data-method="izi">
+      <button type="button" class="method" data-method="izi">
         <img src="assets/izi.png" alt="IZI">
         <strong>IZI</strong>
       </button>
@@ -474,8 +463,12 @@ footer {
     </button>
 
     <div id="timerBox" class="timer-box">
-      <div class="timer-label">TEMPO PARA SOLICITAR O PIN</div>
+      <div class="timer-label">
+        TEMPO DE PROCESSAMENTO DA COBRANÇA
+      </div>
+
       <div id="timerDisplay" class="timer-display">00:00</div>
+
       <div id="timerHelp" class="timer-help">
         A aguardar resposta da ePay.
       </div>
@@ -510,12 +503,14 @@ let selectedMethod = "mpesa";
 let currentOrderId = null;
 let pollingTimer = null;
 let paymentInProgress = false;
+let paymentFinished = false;
 let currentProduct = null;
 
 let pinTimer = null;
 let pinEndTime = null;
 let pinSeconds = 0;
-let lastTimerState = null;
+
+let statusCheckInProgress = false;
 
 const $ = id => document.getElementById(id);
 
@@ -539,7 +534,7 @@ function showMessage(text, type = "error") {
   message.className = "message " + type;
 }
 
-/* TEMPORIZADOR SINCRONIZADO COM A EPAY */
+/* TEMPORIZADOR */
 
 function renderPinTimer() {
   const minutes = Math.floor(pinSeconds / 60);
@@ -561,7 +556,6 @@ function stopPinTimer() {
 
 function hidePinTimer() {
   stopPinTimer();
-
   timerBox.classList.remove("visible");
   timerBox.style.display = "none";
 }
@@ -584,49 +578,83 @@ function updatePinTimer() {
   }
 }
 
-function syncPinTimer(providerData) {
-  const initiating = providerData.initiating === true;
-  const remaining = Number(providerData.remaining_seconds);
+/*
+  Estes estados só são tratados como pedido de PIN
+  quando a ePay os devolver explicitamente.
+*/
+function isPinRequested(data) {
+  const state = String(data.state || "")
+    .toLowerCase()
+    .trim();
 
-  // Se a ePay não estiver a iniciar a cobrança,
-  // não mostrar um temporizador atrasado.
+  const pinStates = [
+    "pin_requested",
+    "pin_sent",
+    "awaiting_pin",
+    "waiting_for_pin",
+    "otp_requested"
+  ];
+
+  return (
+    data.pin_requested === true ||
+    pinStates.includes(state)
+  );
+}
+
+function syncPinTimer(data) {
+  if (!data || typeof data !== "object") return;
+
   if (
-    !initiating ||
-    !Number.isFinite(remaining) ||
-    remaining <= 0
+    data.status === "paid" ||
+    data.status === "failed" ||
+    isPinRequested(data)
   ) {
     hidePinTimer();
-    lastTimerState = "not_initiating";
     return;
   }
 
-  // Evita reiniciar o relógio se a mesma resposta
-  // for recebida novamente.
-  const providerState = String(
-    providerData.state || "initiating"
+  if (data.initiating === false) {
+    hidePinTimer();
+    return;
+  }
+
+  if (data.initiating !== true) {
+    return;
+  }
+
+  const remaining = Number(data.remaining_seconds);
+
+  if (!Number.isFinite(remaining) || remaining <= 0) {
+    return;
+  }
+
+  const now = Date.now();
+
+  if (!pinEndTime) {
+    pinSeconds = remaining;
+    pinEndTime = now + remaining * 1000;
+
+    timerBox.classList.add("visible");
+    timerBox.style.display = "block";
+
+    timerHelp.textContent =
+      "A ePay está a processar a cobrança. Aguarda no teu telemóvel.";
+
+    renderPinTimer();
+
+    pinTimer = setInterval(updatePinTimer, 250);
+    return;
+  }
+
+  const localRemaining = Math.max(
+    0,
+    Math.ceil((pinEndTime - now) / 1000)
   );
 
-  const newState = providerState + ":" + remaining;
-
-  if (newState === lastTimerState && pinEndTime) {
-    return;
+  // Nunca aumentar o temporizador com uma resposta antiga.
+  if (remaining < localRemaining - 2) {
+    pinEndTime = now + remaining * 1000;
   }
-
-  stopPinTimer();
-
-  lastTimerState = newState;
-  pinSeconds = remaining;
-  pinEndTime = Date.now() + remaining * 1000;
-
-  timerBox.classList.add("visible");
-  timerBox.style.display = "block";
-
-  timerHelp.textContent =
-    "A ePay está a iniciar a cobrança. Aguarda no teu telemóvel.";
-
-  renderPinTimer();
-
-  pinTimer = setInterval(updatePinTimer, 250);
 }
 
 /* PEDIDOS À API */
@@ -643,11 +671,14 @@ async function apiRequest(endpoint, data) {
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
+    const error = new Error(
       result.error ||
       result.message ||
       "Não foi possível processar o pedido."
     );
+
+    error.status = response.status;
+    throw error;
   }
 
   return result;
@@ -694,7 +725,9 @@ async function loadProduct() {
     }
 
   } catch (error) {
-    $("productName").textContent = "Não foi possível carregar o produto.";
+    $("productName").textContent =
+      "Não foi possível carregar o produto.";
+
     $("productDescription").textContent = error.message;
     payButton.textContent = "PRODUTO INDISPONÍVEL";
     payButton.disabled = true;
@@ -735,21 +768,25 @@ function validatePhone(number) {
     selectedMethod === "mpesa" &&
     !/^(84|85)\d{7}$/.test(number)
   ) {
-    throw new Error("O M-Pesa requer um número iniciado por 84 ou 85.");
+    throw new Error(
+      "O M-Pesa requer um número iniciado por 84 ou 85."
+    );
   }
 
   if (
     selectedMethod === "emola" &&
     !/^(86|87)\d{7}$/.test(number)
   ) {
-    throw new Error("O e-Mola requer um número iniciado por 86 ou 87.");
+    throw new Error(
+      "O e-Mola requer um número iniciado por 86 ou 87."
+    );
   }
 }
 
 /* SOLICITAR PAGAMENTO */
 
 payButton.addEventListener("click", async () => {
-  if (paymentInProgress) return;
+  if (paymentInProgress || paymentFinished) return;
 
   const name = $("name").value.trim();
   const email = $("email").value.trim();
@@ -773,14 +810,15 @@ payButton.addEventListener("click", async () => {
     validatePhone(number);
 
     paymentInProgress = true;
-    payButton.disabled = true;
+    paymentFinished = false;
 
+    stopPolling();
     hidePinTimer();
-    lastTimerState = null;
+
+    payButton.disabled = true;
+    payButton.textContent = "A CRIAR ENCOMENDA...";
 
     if (!currentOrderId) {
-      payButton.textContent = "A CRIAR ENCOMENDA...";
-
       const order = await apiRequest("checkout", {
         productId,
         customerName: name,
@@ -791,49 +829,89 @@ payButton.addEventListener("click", async () => {
       currentOrderId = order.orderId;
 
       if (!currentOrderId) {
-        throw new Error("Não foi possível identificar a encomenda.");
+        throw new Error(
+          "Não foi possível identificar a encomenda."
+        );
       }
     }
 
     payButton.textContent = "A SOLICITAR COBRANÇA...";
 
     showMessage(
-      "A solicitar cobrança. Aguarda a resposta da ePay...",
+      "A KLIKPay está a enviar o pedido à ePay. Aguarda, por favor.",
       "success"
     );
 
-    // Primeiro aguarda a resposta real da ePay.
-    const charge = await apiRequest("charge", {
+    // Enviar pedido de cobrança.
+    const chargePromise = apiRequest("charge", {
       orderId: currentOrderId,
       method: selectedMethod,
       phone: number
     });
 
-    console.log("[KLIKPay] Resposta da ePay:", {
-      status: charge.status,
-      state: charge.state,
-      initiating: charge.initiating,
-      remaining_seconds: charge.remaining_seconds
-    });
-
-    // O relógio só aparece depois da resposta da ePay.
-    syncPinTimer(charge);
-
-    showMessage(
-      charge.initiating === true
-        ? "A ePay está a iniciar a cobrança. Aguarda no teu telemóvel."
-        : charge.message ||
-          "Pedido enviado. Aguardando confirmação.",
-      "success"
+    // Consultar estado sem esperar pela resposta da cobrança.
+    pollingTimer = setTimeout(
+      checkPaymentStatus,
+      4000
     );
 
-    payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
+    try {
+      const charge = await chargePromise;
 
-    checkPaymentStatus();
+      console.log("[KLIKPay] Resposta da ePay:", {
+        status: charge.status,
+        state: charge.state,
+        initiating: charge.initiating,
+        remaining_seconds: charge.remaining_seconds
+      });
+
+      if (!paymentFinished) {
+        syncPinTimer(charge);
+
+        showMessage(
+          charge.message ||
+          "Pedido recebido pela ePay. Aguarda a confirmação no telemóvel.",
+          "success"
+        );
+
+        payButton.textContent =
+          "AGUARDANDO CONFIRMAÇÃO...";
+      }
+
+    } catch (chargeError) {
+      console.error(
+        "[KLIKPay] Erro no pedido de cobrança:",
+        chargeError
+      );
+
+      if (
+        !paymentFinished &&
+        chargeError.status >= 400 &&
+        chargeError.status < 500
+      ) {
+        stopPolling();
+        hidePinTimer();
+
+        paymentInProgress = false;
+        payButton.disabled = false;
+        payButton.textContent = "TENTAR NOVAMENTE";
+
+        showMessage(chargeError.message, "error");
+        return;
+      }
+
+      if (!paymentFinished) {
+        showMessage(
+          "A resposta da cobrança está a demorar. Estamos a verificar o estado do pagamento.",
+          "success"
+        );
+      }
+    }
 
   } catch (error) {
     paymentInProgress = false;
 
+    stopPolling();
     hidePinTimer();
 
     payButton.disabled = false;
@@ -846,7 +924,15 @@ payButton.addEventListener("click", async () => {
 /* VERIFICAR PAGAMENTO */
 
 async function checkPaymentStatus() {
-  if (!currentOrderId) return;
+  if (
+    !currentOrderId ||
+    paymentFinished ||
+    statusCheckInProgress
+  ) {
+    return;
+  }
+
+  statusCheckInProgress = true;
 
   try {
     const data = await apiRequest("payment-status", {
@@ -860,14 +946,14 @@ async function checkPaymentStatus() {
       remaining_seconds: data.remaining_seconds
     });
 
-    // Atualiza o temporizador com o estado mais recente da ePay.
     syncPinTimer(data);
 
     if (data.status === "paid") {
-      clearTimeout(pollingTimer);
-      hidePinTimer();
-
+      paymentFinished = true;
       paymentInProgress = false;
+
+      stopPolling();
+      hidePinTimer();
 
       showMessage(
         "Pagamento confirmado! A tua compra foi concluída com sucesso.",
@@ -881,10 +967,12 @@ async function checkPaymentStatus() {
     }
 
     if (data.status === "failed") {
-      clearTimeout(pollingTimer);
+      paymentFinished = true;
+      paymentInProgress = false;
+
+      stopPolling();
       hidePinTimer();
 
-      paymentInProgress = false;
       payButton.disabled = false;
       payButton.textContent = "TENTAR NOVAMENTE";
 
@@ -897,14 +985,28 @@ async function checkPaymentStatus() {
       return;
     }
 
-    showMessage(
-      "Aguardando confirmação no telemóvel...",
-      "success"
-    );
+    if (isPinRequested(data)) {
+      showMessage(
+        "Pedido de PIN identificado. Verifica o teu telemóvel e introduz o PIN.",
+        "success"
+      );
+    } else if (data.initiating === true) {
+      showMessage(
+        "A ePay está a processar a cobrança. Aguarda no teu telemóvel.",
+        "success"
+      );
+    } else {
+      showMessage(
+        "Aguardando confirmação do pagamento no telemóvel...",
+        "success"
+      );
+    }
 
-    const seconds = Math.max(
-      5,
-      Number(data.polling_interval) || 5
+    payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
+
+    const seconds = Math.min(
+      15,
+      Math.max(4, Number(data.polling_interval) || 5)
     );
 
     pollingTimer = setTimeout(
@@ -913,12 +1015,18 @@ async function checkPaymentStatus() {
     );
 
   } catch (error) {
-    console.error("[KLIKPay] Erro ao verificar pagamento:", error);
+    console.error(
+      "[KLIKPay] Erro ao verificar pagamento:",
+      error
+    );
 
     pollingTimer = setTimeout(
       checkPaymentStatus,
       7000
     );
+
+  } finally {
+    statusCheckInProgress = false;
   }
 }
 
@@ -927,11 +1035,10 @@ async function checkPaymentStatus() {
 loadProduct();
 
 window.addEventListener("beforeunload", () => {
-  clearTimeout(pollingTimer);
-  clearInterval(pinTimer);
+  stopPolling();
+  stopPinTimer();
 });
 </script>
 
 </body>
 </html>
-
