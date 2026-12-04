@@ -10,23 +10,11 @@ export default async function handler(req, res) {
     });
   }
 
-  const startedAt = Date.now();
-  const timings = {};
-  let orderId = null;
-
   try {
-    const {
-      orderId: requestedOrderId,
-      method,
-      phone
-    } = req.body || {};
-
-    orderId = requestedOrderId;
+    const { orderId, method, phone } = req.body || {};
 
     if (
       typeof orderId !== "string" ||
-      !orderId.trim() ||
-      orderId.length > 100 ||
       !["mpesa", "emola", "izi"].includes(method) ||
       typeof phone !== "string"
     ) {
@@ -61,12 +49,8 @@ export default async function handler(req, res) {
       });
     }
 
-    const dbReadStart = Date.now();
-
     const orderRef = db.collection("transacoes").doc(orderId);
     const orderSnap = await orderRef.get();
-
-    timings.firestoreReadMs = Date.now() - dbReadStart;
 
     if (!orderSnap.exists) {
       return res.status(404).json({
@@ -105,8 +89,6 @@ export default async function handler(req, res) {
       throw new Error("EPAY_SECRET_KEY não configurada.");
     }
 
-    const providerStart = Date.now();
-
     const response = await fetch(
       `${EPAY_URL}/${encodeURIComponent(order.epayPaymentId)}/charge`,
       {
@@ -125,25 +107,11 @@ export default async function handler(req, res) {
       }
     );
 
-    timings.epayRequestMs = Date.now() - providerStart;
-
-    const parseStart = Date.now();
-
     let result = {};
 
     try {
       result = await response.json();
     } catch {
-      result = {};
-    }
-
-    timings.epayResponseParseMs = Date.now() - parseStart;
-
-    if (
-      !result ||
-      typeof result !== "object" ||
-      Array.isArray(result)
-    ) {
       result = {};
     }
 
@@ -169,71 +137,21 @@ export default async function handler(req, res) {
     );
 
     if (response.ok) {
-      const updateStart = Date.now();
-
       await orderRef.update({
         status: "pending",
         paymentStatus: result.status || "pending",
         paymentMethod: method,
         customerPhone: normalizedPhone,
-
-        // Guardar apenas o estado realmente recebido.
-        chargeState: result.state ?? null,
-
-        chargeInitiating:
-          typeof result.initiating === "boolean"
-            ? result.initiating
-            : null,
-
-        chargeRemainingSeconds:
-          Number.isFinite(Number(result.remaining_seconds))
-            ? Number(result.remaining_seconds)
-            : null,
-
-        chargeTimeout:
-          Number.isFinite(Number(result.timeout))
-            ? Number(result.timeout)
-            : null,
-
+        chargeState: result.state || "initiating",
         chargeRequestedAt: new Date(),
-        paymentFailureMessage: null,
-        updatedAt: new Date()
-      });
-
-      timings.firestoreUpdateMs = Date.now() - updateStart;
-    }
-
-    timings.totalMs = Date.now() - startedAt;
-
-    console.log("[KLIKPay][charge timing]", {
-      orderId,
-      method,
-      httpStatus: response.status,
-      providerResponse: safeResult,
-      ...timings
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error:
-          result.message ||
-          result.error ||
-          result.rejection_message ||
-          "A ePay não aceitou a solicitação de cobrança.",
-        ...safeResult
+        paymentFailureMessage: null
       });
     }
 
-    return res.status(200).json(safeResult);
+    return res.status(response.status).json(safeResult);
 
   } catch (error) {
-    timings.totalMs = Date.now() - startedAt;
-
-    console.error("[KLIKPay][charge error]", {
-      orderId,
-      message: error.message,
-      ...timings
-    });
+    console.error("Charge error:", error.message);
 
     return res.status(500).json({
       error: "Não foi possível iniciar a cobrança."
