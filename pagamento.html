@@ -460,7 +460,6 @@ const productId =
   params.get("productId") ||
   params.get("id");
 
-/* REFERÊNCIA DO AFILIADO */
 const affiliateId = params.get("ref") || null;
 
 let selectedMethod = "mpesa";
@@ -602,6 +601,22 @@ function validatePhone(number) {
   }
 }
 
+/* AGENDAR CONSULTA */
+
+function schedulePaymentCheck(seconds) {
+  clearTimeout(pollingTimer);
+
+  const interval = Math.max(
+    5,
+    Number(seconds) || 5
+  );
+
+  pollingTimer = setTimeout(
+    checkPaymentStatus,
+    interval * 1000
+  );
+}
+
 /* SOLICITAR PAGAMENTO */
 
 payButton.addEventListener("click", async () => {
@@ -631,7 +646,6 @@ payButton.addEventListener("click", async () => {
     paymentInProgress = true;
     payButton.disabled = true;
 
-    /* Criar encomenda apenas se ainda não existir */
     if (!currentOrderId) {
       payButton.textContent = "A CRIAR ENCOMENDA...";
 
@@ -665,7 +679,13 @@ payButton.addEventListener("click", async () => {
 
     payButton.textContent = "AGUARDANDO CONFIRMAÇÃO...";
 
-    checkPaymentStatus();
+    /* PRIMEIRA CONSULTA: intervalo indicado pela ePay */
+    const firstInterval = Math.max(
+      5,
+      Number(charge.polling_interval) || 8
+    );
+
+    schedulePaymentCheck(firstInterval);
 
   } catch (error) {
     paymentInProgress = false;
@@ -679,7 +699,7 @@ payButton.addEventListener("click", async () => {
 /* VERIFICAR PAGAMENTO */
 
 async function checkPaymentStatus() {
-  if (!currentOrderId) return;
+  if (!currentOrderId || !paymentInProgress) return;
 
   try {
     const data = await apiRequest("payment-status", {
@@ -723,15 +743,13 @@ async function checkPaymentStatus() {
       "success"
     );
 
-    const seconds = Math.max(
+    /* CONSULTAS SEGUINTES: respeitar o intervalo da ePay */
+    const nextInterval = Math.max(
       5,
       Number(data.polling_interval) || 5
     );
 
-    pollingTimer = setTimeout(
-      checkPaymentStatus,
-      seconds * 1000
-    );
+    schedulePaymentCheck(nextInterval);
 
   } catch (error) {
     showMessage(
@@ -739,10 +757,7 @@ async function checkPaymentStatus() {
       "error"
     );
 
-    pollingTimer = setTimeout(
-      checkPaymentStatus,
-      7000
-    );
+    schedulePaymentCheck(7);
   }
 }
 
@@ -757,4 +772,3 @@ window.addEventListener("beforeunload", () => {
 
 </body>
 </html>
-
