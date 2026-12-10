@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -213,7 +212,6 @@ body {
     border: 2px solid #292929;
     border-radius: 10px;
     cursor: pointer;
-    flex-shrink: 0;
     background: transparent;
     color: #fff;
     font-family: inherit;
@@ -288,14 +286,8 @@ body {
 }
 
 @keyframes periodAppear {
-    from {
-        opacity: 0;
-        transform: translateY(-5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .period-option {
@@ -324,7 +316,7 @@ body {
     color: #20baf0;
 }
 
-/* INDICADORES */
+/* CARDS DO DASHBOARD */
 .dashboard-stats {
     width: calc(100% - 40px);
     max-width: 900px;
@@ -334,7 +326,6 @@ body {
     gap: 13px;
 }
 
-/* CARDS PRINCIPAIS */
 .stats-card {
     width: 100%;
     padding: 20px;
@@ -343,11 +334,17 @@ body {
     border-radius: 11px;
     display: flex;
     flex-direction: column;
-    align-items: stretch;
     gap: 22px;
 }
 
-/* INDICADORES */
+/* CARDS COM DOIS INDICADORES */
+.stats-card.paired-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: center;
+}
+
 .stat-item {
     display: flex;
     align-items: center;
@@ -362,17 +359,15 @@ body {
     min-width: 43px;
     flex-shrink: 0;
     fill: none;
-    stroke: currentColor;
+    stroke: #fff;
     stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
-    color: #ffffff !important;
 }
 
 .stat-content {
     flex: 1;
     min-width: 0;
-    width: 0;
     overflow: hidden;
     text-align: left;
 }
@@ -399,25 +394,18 @@ body {
     text-align: left;
 }
 
-/* CORES DOS VALORES */
-.faturamento .stat-value {
+.faturamento .stat-value,
+.realizadas .stat-value {
     color: #35aaff;
 }
 
-.lucro .stat-value {
+.lucro .stat-value,
+.conversao .stat-value {
     color: #70df39;
 }
 
 .falhas .stat-value {
     color: #ff6262;
-}
-
-.realizadas .stat-value {
-    color: #35aaff;
-}
-
-.conversao .stat-value {
-    color: #70df39;
 }
 
 .ticket .stat-value {
@@ -455,7 +443,6 @@ body {
     white-space: nowrap;
 }
 
-/* TABELA */
 .payment-table-header {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -535,7 +522,6 @@ body {
 
 /* MOBILE */
 @media (max-width: 480px) {
-
     .top-toolbar {
         height: 85px;
         padding: 0 7.5%;
@@ -610,8 +596,17 @@ body {
         gap: 20px;
     }
 
+    .stats-card.paired-card {
+        gap: 10px;
+        padding: 17px 10px;
+    }
+
     .stat-item {
         gap: 12px;
+    }
+
+    .paired-card .stat-item {
+        gap: 8px;
     }
 
     .stat-icon {
@@ -620,14 +615,28 @@ body {
         min-width: 36px;
     }
 
+    .paired-card .stat-icon {
+        width: 29px;
+        height: 29px;
+        min-width: 29px;
+    }
+
     .stat-label {
         font-size: 12px;
         margin-bottom: 6px;
     }
 
+    .paired-card .stat-label {
+        font-size: 10px;
+    }
+
     .stat-value {
         font-size: 20px;
         letter-spacing: -.5px;
+    }
+
+    .paired-card .stat-value {
+        font-size: 17px;
     }
 
     .payment-section {
@@ -649,13 +658,11 @@ body {
 
     .payment-table-header {
         font-size: 11px;
-        grid-template-columns: 1fr 1fr;
         padding-bottom: 8px;
         gap: 5px;
     }
 
     .payment-row {
-        grid-template-columns: 1fr 1fr;
         min-height: 65px;
         padding: 7px 3px;
         gap: 5px;
@@ -691,7 +698,6 @@ body {
 
 /* ECRÃS MUITO PEQUENOS */
 @media (max-width: 350px) {
-
     .dashboard-heading {
         width: calc(100% - 20px);
         padding: 10px 8px;
@@ -725,8 +731,17 @@ body {
         gap: 18px;
     }
 
+    .stats-card.paired-card {
+        padding: 15px 7px;
+        gap: 7px;
+    }
+
     .stat-item {
         gap: 9px;
+    }
+
+    .paired-card .stat-item {
+        gap: 6px;
     }
 
     .stat-icon {
@@ -735,12 +750,26 @@ body {
         min-width: 32px;
     }
 
+    .paired-card .stat-icon {
+        width: 25px;
+        height: 25px;
+        min-width: 25px;
+    }
+
     .stat-label {
         font-size: 11px;
     }
 
+    .paired-card .stat-label {
+        font-size: 9px;
+    }
+
     .stat-value {
         font-size: 17px;
+    }
+
+    .paired-card .stat-value {
+        font-size: 14px;
     }
 
     .payment-section {
@@ -819,9 +848,10 @@ body {
 
 <aside class="side-menu" id="sideMenu" aria-label="Menu principal">
     <div class="menu-header">
-        <img src="assets/lowticketpay.png" alt="KLIKPay" class="menu-logo">
+        <img src="assets/klikpay.png" alt="KLIKPay" class="menu-logo">
 
-        <button class="menu-close" id="menuClose" aria-label="Fechar menu" type="button">
+        <button class="menu-close" id="menuClose"
+                aria-label="Fechar menu" type="button">
             &times;
         </button>
     </div>
@@ -886,21 +916,18 @@ body {
 
 <header class="dashboard-heading">
     <div class="heading-content">
-
         <div>
             <h2>Dashboard</h2>
             <p class="user-greeting" id="userName">A carregar utilizador...</p>
         </div>
 
         <div class="period-wrapper">
-
-            <button
-                class="period-selector"
-                id="periodButton"
-                type="button"
-                aria-expanded="false"
-                aria-controls="periodMenu"
-                aria-label="Seleccionar período">
+            <button class="period-selector"
+                    id="periodButton"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="periodMenu"
+                    aria-label="Seleccionar período">
 
                 <span class="period-left">
                     <svg class="calendar-icon" viewBox="0 0 24 24">
@@ -910,7 +937,7 @@ body {
                         <path d="M8 17h.01M12 17h.01M16 17h.01"/>
                     </svg>
 
-                    <span class="period-text" id="periodText">Últimos 7 dias</span>
+                    <span class="period-text" id="periodText">Hoje</span>
                 </span>
 
                 <svg class="arrow-icon" viewBox="0 0 24 24">
@@ -919,8 +946,7 @@ body {
             </button>
 
             <div class="period-menu" id="periodMenu" role="menu">
-
-                <button class="period-option" type="button"
+                <button class="period-option active" type="button"
                         data-period="today" role="menuitem">
                     Hoje
                 </button>
@@ -930,7 +956,7 @@ body {
                     Ontem
                 </button>
 
-                <button class="period-option active" type="button"
+                <button class="period-option" type="button"
                         data-period="7days" role="menuitem">
                     Últimos 7 dias
                 </button>
@@ -944,19 +970,15 @@ body {
                         data-period="all" role="menuitem">
                     Todo o período
                 </button>
-
             </div>
         </div>
-
     </div>
 </header>
 
-<!-- INDICADORES -->
 <main class="dashboard-stats">
 
-    <!-- CARD FINANCEIRO -->
+    <!-- FATURAMENTO E LUCRO -->
     <section class="stats-card">
-
         <div class="stat-item faturamento">
             <svg class="stat-icon" viewBox="0 0 24 24">
                 <rect x="2" y="5" width="20" height="15" rx="2"/>
@@ -981,11 +1003,20 @@ body {
                 <div class="stat-value" id="lucro">—</div>
             </div>
         </div>
-
     </section>
 
-    <!-- CARD DESEMPENHO -->
-    <section class="stats-card">
+    <!-- VENDAS REALIZADAS E FALHADAS -->
+    <section class="stats-card paired-card">
+        <div class="stat-item realizadas">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <path d="M3 12h4l3 8 4-16 3 8h4"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Vendas realizadas</div>
+                <div class="stat-value" id="vendasRealizadas">—</div>
+            </div>
+        </div>
 
         <div class="stat-item falhas">
             <svg class="stat-icon" viewBox="0 0 24 24">
@@ -999,30 +1030,10 @@ body {
                 <div class="stat-value" id="vendasFalhadas">—</div>
             </div>
         </div>
+    </section>
 
-        <div class="stat-item realizadas">
-            <svg class="stat-icon" viewBox="0 0 24 24">
-                <path d="M3 12h4l3 8 4-16 3 8h4"/>
-            </svg>
-
-            <div class="stat-content">
-                <div class="stat-label">Vendas realizadas</div>
-                <div class="stat-value" id="vendasRealizadas">—</div>
-            </div>
-        </div>
-
-        <div class="stat-item conversao">
-            <svg class="stat-icon" viewBox="0 0 24 24">
-                <path d="M3 17l6-6 4 4 8-9"/>
-                <path d="M15 6h6v6"/>
-            </svg>
-
-            <div class="stat-content">
-                <div class="stat-label">Taxa de conversão</div>
-                <div class="stat-value" id="taxaConversao">—</div>
-            </div>
-        </div>
-
+    <!-- TICKET MÉDIO E TAXA DE CONVERSÃO -->
+    <section class="stats-card paired-card">
         <div class="stat-item ticket">
             <svg class="stat-icon" viewBox="0 0 24 24">
                 <path d="M4 4h16v16H4z"/>
@@ -1037,16 +1048,26 @@ body {
             </div>
         </div>
 
+        <div class="stat-item conversao">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <path d="M3 17l6-6 4 4 8-9"/>
+                <path d="M15 6h6v6"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Taxa de conversão</div>
+                <div class="stat-value" id="taxaConversao">—</div>
+            </div>
+        </div>
     </section>
 
 </main>
 
 <!-- MEIOS DE PAGAMENTO -->
 <section class="payment-section">
-
     <div class="payment-heading">
         <h3>Meios de pagamento</h3>
-        <span class="payment-period" id="paymentPeriod">Últimos 7 dias</span>
+        <span class="payment-period" id="paymentPeriod">Hoje</span>
     </div>
 
     <div class="payment-table-header">
@@ -1081,11 +1102,9 @@ body {
             </div>
         </div>
     </div>
-
 </section>
 
 <script type="module">
-
 import { auth, db } from "./js/firebase.js";
 
 import {
@@ -1109,7 +1128,7 @@ const paymentPeriod = document.getElementById("paymentPeriod");
 
 const periodOptions = document.querySelectorAll(".period-option");
 
-/* PERÍODOS DISPONÍVEIS */
+/* PERÍODO INICIAL: HOJE */
 const periodLabels = {
     today: "Hoje",
     yesterday: "Ontem",
@@ -1118,13 +1137,16 @@ const periodLabels = {
     all: "Todo o período"
 };
 
-let periodoActual = "7days";
+let periodoActual = "today";
 let utilizadorActual = null;
 let pedidoActual = 0;
+let intervaloActualizacao = null;
+
+/* ACTUALIZAÇÃO AUTOMÁTICA A CADA 15 SEGUNDOS */
+const INTERVALO_ATUALIZACAO = 15000;
 
 /* MOEDA */
 function formatarMoeda(valor) {
-
     const numero = Number(valor);
 
     return (Number.isFinite(numero) ? numero : 0)
@@ -1136,7 +1158,6 @@ function formatarMoeda(valor) {
 
 /* QUANTIDADES */
 function formatarQuantidade(valor) {
-
     const numero = Number(valor);
 
     return (Number.isFinite(numero) ? numero : 0)
@@ -1147,7 +1168,6 @@ function formatarQuantidade(valor) {
 
 /* PERCENTAGEM */
 function formatarPercentagem(valor) {
-
     const numero = Number(valor);
 
     return (Number.isFinite(numero) ? numero : 0)
@@ -1159,7 +1179,6 @@ function formatarPercentagem(valor) {
 
 /* AJUSTAR TAMANHO DOS VALORES */
 function ajustarTamanhoValor(elemento, tamanhoMaximo, tamanhoMinimo = 8) {
-
     if (!elemento) return;
 
     elemento.style.fontSize = tamanhoMaximo + "px";
@@ -1177,20 +1196,17 @@ function ajustarTamanhoValor(elemento, tamanhoMaximo, tamanhoMinimo = 8) {
 
 /* AJUSTAR TODOS OS VALORES */
 function ajustarTodosValores() {
-
     document.querySelectorAll(".stat-value").forEach(elemento => {
-
         const tamanhoOriginal = window.innerWidth <= 350
-            ? 17
+            ? (elemento.closest(".paired-card") ? 14 : 17)
             : window.innerWidth <= 480
-                ? 20
+                ? (elemento.closest(".paired-card") ? 17 : 20)
                 : 25;
 
         ajustarTamanhoValor(elemento, tamanhoOriginal, 8);
     });
 
     document.querySelectorAll(".approval-value").forEach(elemento => {
-
         const tamanhoOriginal = window.innerWidth <= 350
             ? 14
             : window.innerWidth <= 480
@@ -1201,9 +1217,8 @@ function ajustarTodosValores() {
     });
 }
 
-/* ATUALIZAR DASHBOARD COM DADOS DA API */
+/* ACTUALIZAR INDICADORES */
 function atualizarDashboard(dados) {
-
     const financeiro = dados.financeiro || {};
     const desempenho = dados.desempenho || {};
 
@@ -1228,9 +1243,8 @@ function atualizarDashboard(dados) {
     ajustarTodosValores();
 }
 
-/* ATUALIZAR MEIOS DE PAGAMENTO */
+/* ACTUALIZAR MEIOS DE PAGAMENTO */
 function atualizarPagamentos(dados) {
-
     const meios = dados.meiosPagamento || {};
 
     const mpesa = Math.min(
@@ -1260,7 +1274,6 @@ function atualizarPagamentos(dados) {
 
 /* ESTADO DE CARREGAMENTO */
 function mostrarCarregamento() {
-
     const ids = [
         "faturamento",
         "lucro",
@@ -1284,7 +1297,6 @@ function mostrarCarregamento() {
 
 /* ESTADO DE ERRO */
 function mostrarErro() {
-
     const ids = [
         "faturamento",
         "lucro",
@@ -1307,16 +1319,16 @@ function mostrarErro() {
 }
 
 /* CARREGAR DADOS DA API */
-async function carregarDashboard(periodo) {
-
+async function carregarDashboard(periodo, mostrarLoading = true) {
     if (!utilizadorActual) return;
 
     const numeroPedido = ++pedidoActual;
 
-    mostrarCarregamento();
+    if (mostrarLoading) {
+        mostrarCarregamento();
+    }
 
     try {
-
         const token = await utilizadorActual.getIdToken();
 
         const resposta = await fetch(
@@ -1335,7 +1347,9 @@ async function carregarDashboard(periodo) {
 
         if (!resposta.ok || !dados.success) {
             throw new Error(
-                dados.message || dados.error || "Não foi possível carregar o Dashboard."
+                dados.message ||
+                dados.error ||
+                "Não foi possível carregar o Dashboard."
             );
         }
 
@@ -1348,32 +1362,60 @@ async function carregarDashboard(periodo) {
         console.log("Dashboard actualizado:", dados);
 
     } catch (error) {
-
         if (numeroPedido !== pedidoActual) return;
 
         console.error("Erro ao carregar Dashboard:", error);
 
-        mostrarErro();
+        /* Não apagar os valores anteriores numa falha de actualização automática. */
+        if (mostrarLoading) {
+            mostrarErro();
+        }
     }
 }
 
+/* ACTUALIZAÇÃO AUTOMÁTICA */
+function iniciarActualizacaoAutomatica() {
+    pararActualizacaoAutomatica();
+
+    intervaloActualizacao = setInterval(() => {
+        if (
+            utilizadorActual &&
+            document.visibilityState === "visible"
+        ) {
+            carregarDashboard(periodoActual, false);
+        }
+    }, INTERVALO_ATUALIZACAO);
+}
+
+function pararActualizacaoAutomatica() {
+    if (intervaloActualizacao) {
+        clearInterval(intervaloActualizacao);
+        intervaloActualizacao = null;
+    }
+}
+
+/* ACTUALIZAR QUANDO VOLTAR À PÁGINA */
+document.addEventListener("visibilitychange", () => {
+    if (
+        document.visibilityState === "visible" &&
+        utilizadorActual
+    ) {
+        carregarDashboard(periodoActual, false);
+    }
+});
+
 /* ABRIR E FECHAR SELECTOR */
 function abrirPeriodos() {
-
     periodMenu.classList.add("active");
-
     periodButton.setAttribute("aria-expanded", "true");
 }
 
 function fecharPeriodos() {
-
     periodMenu.classList.remove("active");
-
     periodButton.setAttribute("aria-expanded", "false");
 }
 
-periodButton.addEventListener("click", (event) => {
-
+periodButton.addEventListener("click", event => {
     event.stopPropagation();
 
     if (periodMenu.classList.contains("active")) {
@@ -1385,9 +1427,7 @@ periodButton.addEventListener("click", (event) => {
 
 /* SELECCIONAR PERÍODO */
 periodOptions.forEach(opcao => {
-
     opcao.addEventListener("click", () => {
-
         const novoPeriodo = opcao.dataset.period;
 
         if (!periodLabels[novoPeriodo]) return;
@@ -1406,13 +1446,12 @@ periodOptions.forEach(opcao => {
 
         fecharPeriodos();
 
-        carregarDashboard(periodoActual);
+        carregarDashboard(periodoActual, true);
     });
 });
 
 /* FECHAR AO CLICAR FORA */
-document.addEventListener("click", (event) => {
-
+document.addEventListener("click", event => {
     if (
         !periodMenu.contains(event.target) &&
         !periodButton.contains(event.target)
@@ -1422,8 +1461,7 @@ document.addEventListener("click", (event) => {
 });
 
 /* FECHAR COM ESC */
-document.addEventListener("keydown", (event) => {
-
+document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
         fecharPeriodos();
     }
@@ -1433,72 +1471,83 @@ document.addEventListener("keydown", (event) => {
 window.addEventListener("resize", ajustarTodosValores);
 
 /* PROTEGER DASHBOARD E CARREGAR UTILIZADOR */
-onAuthStateChanged(auth, async (user) => {
-
+onAuthStateChanged(auth, async user => {
     if (!user) {
-
         utilizadorActual = null;
+        pararActualizacaoAutomatica();
 
         window.location.replace("index.html");
         return;
     }
 
     utilizadorActual = user;
-
     userName.textContent = "A carregar perfil...";
 
     try {
-
         const userRef = doc(db, "usuarios", user.uid);
         const userSnap = await getDoc(userRef);
 
         if (userSnap.exists()) {
-
             const perfil = userSnap.data();
 
             userName.textContent =
-                "Olá, " + (perfil.nome || user.displayName || "Utilizador");
-
+                "Olá, " + (
+                    perfil.nome ||
+                    user.displayName ||
+                    "Utilizador"
+                );
         } else {
-
             userName.textContent =
                 "Olá, " + (user.displayName || "Utilizador");
         }
 
     } catch (error) {
-
         console.error("Erro ao carregar perfil:", error);
 
         userName.textContent =
             "Olá, " + (user.displayName || "Utilizador");
     }
 
-    /* CARREGAR PERÍODO INICIAL */
-    carregarDashboard(periodoActual);
+    /* GARANTIR QUE O PERÍODO INICIAL É HOJE */
+    periodoActual = "today";
+    periodText.textContent = "Hoje";
+    paymentPeriod.textContent = "Hoje";
+
+    periodOptions.forEach(item => {
+        item.classList.toggle(
+            "active",
+            item.dataset.period === "today"
+        );
+    });
+
+    await carregarDashboard("today", true);
+
+    /* INICIAR ACTUALIZAÇÃO AUTOMÁTICA */
+    iniciarActualizacaoAutomatica();
 });
 
 /* TERMINAR SESSÃO */
-logoutButton.addEventListener("click", async (event) => {
-
+logoutButton.addEventListener("click", async event => {
     event.preventDefault();
 
     logoutButton.style.opacity = "0.5";
     logoutButton.style.pointerEvents = "none";
 
+    pararActualizacaoAutomatica();
+
     try {
-
         await signOut(auth);
-
         window.location.replace("index.html");
 
     } catch (error) {
-
         console.error("Erro ao terminar sessão:", error);
 
         alert("Não foi possível terminar a sessão. Tente novamente.");
 
         logoutButton.style.opacity = "1";
         logoutButton.style.pointerEvents = "auto";
+
+        iniciarActualizacaoAutomatica();
     }
 });
 
@@ -1509,22 +1558,18 @@ const sideMenu = document.getElementById("sideMenu");
 const menuOverlay = document.getElementById("menuOverlay");
 
 function abrirMenu() {
-
     sideMenu.classList.add("active");
     menuOverlay.classList.add("active");
 
     menuButton.setAttribute("aria-expanded", "true");
-
     document.body.style.overflow = "hidden";
 }
 
 function fecharMenu() {
-
     sideMenu.classList.remove("active");
     menuOverlay.classList.remove("active");
 
     menuButton.setAttribute("aria-expanded", "false");
-
     document.body.style.overflow = "";
 }
 
@@ -1532,13 +1577,11 @@ menuButton.addEventListener("click", abrirMenu);
 menuClose.addEventListener("click", fecharMenu);
 menuOverlay.addEventListener("click", fecharMenu);
 
-document.addEventListener("keydown", (event) => {
-
+document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
         fecharMenu();
     }
 });
-
 </script>
 
 </body>
