@@ -204,8 +204,9 @@ export default async function handler(req, res) {
       });
     }
 
+    // PADRÃO ALTERADO: HOJE.
     const period = String(
-      req.query?.period || "7days"
+      req.query?.period || "today"
     );
 
     const allowedPeriods = [
