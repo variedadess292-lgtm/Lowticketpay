@@ -1,0 +1,1369 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030a12">
+<title>KlikPay - Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #030a12;
+    color: #fff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+}
+
+/* ABERTURA KLIKPAY */
+
+.intro-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: #030a12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+}
+
+.intro-logo {
+    width: 155px;
+    height: auto;
+    object-fit: contain;
+    opacity: 0;
+    transform: scale(.92);
+}
+
+.intro-caption {
+    margin-top: 22px;
+    color: #a1a1a1;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    opacity: 0;
+}
+
+body.intro-start .intro-logo {
+    animation: logoReveal 1.2s ease forwards;
+}
+
+body.intro-start .intro-caption {
+    animation: captionReveal 1s ease .8s forwards;
+}
+
+.intro-screen.intro-exit {
+    animation: introExit .7s ease forwards;
+    pointer-events: none;
+}
+
+/* ESCONDER CONTEÚDO DURANTE A ABERTURA */
+
+body > .top-toolbar,
+body > .dashboard-heading,
+body > .dashboard-stats,
+body > .payment-section {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* O MENU COMEÇA FECHADO */
+
+body > .menu-overlay,
+body > .side-menu {
+    visibility: hidden;
+}
+
+/* REVELAR O DASHBOARD */
+
+body.dashboard-loaded > .top-toolbar,
+body.dashboard-loaded > .dashboard-heading,
+body.dashboard-loaded > .dashboard-stats,
+body.dashboard-loaded > .payment-section {
+    visibility: visible;
+    animation: dashboardReveal .85s ease forwards;
+}
+
+/* O MENU SÓ FICA VISÍVEL QUANDO ESTÁ ATIVO */
+
+body.dashboard-loaded > .menu-overlay:not(.active),
+body.dashboard-loaded > .side-menu:not(.active) {
+    visibility: hidden;
+}
+
+body.dashboard-loaded > .menu-overlay.active,
+body.dashboard-loaded > .side-menu.active {
+    visibility: visible;
+}
+
+@keyframes logoReveal {
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes captionReveal {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes introExit {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@keyframes dashboardReveal {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.intro-start .intro-logo,
+    body.intro-start .intro-caption,
+    .intro-screen.intro-exit,
+    body.dashboard-loaded > .top-toolbar,
+    body.dashboard-loaded > .dashboard-heading,
+    body.dashboard-loaded > .dashboard-stats,
+    body.dashboard-loaded > .payment-section {
+        animation-duration: .01ms;
+    }
+}
+
+/* BARRA SUPERIOR */
+
+.top-toolbar {
+    width: 100%;
+    height: 100px;
+    padding: 0 7.5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #030a12;
+}
+
+.toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 65px;
+}
+
+.toolbar-button {
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.toolbar-button svg {
+    width: 40px;
+    height: 40px;
+    fill: none;
+    stroke: #a1a1a1;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* MENU LATERAL */
+
+.menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.72);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .3s, visibility .3s;
+    z-index: 998;
+}
+
+.menu-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.side-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 240px;
+    max-width: 85%;
+    height: 100vh;
+    height: 100dvh;
+    background: #030a12;
+    border-right: 1px solid #333333;
+    padding: 25px 18px;
+    transform: translateX(-100%);
+    transition: transform .3s;
+    z-index: 999;
+    overflow-y: auto;
+}
+
+.side-menu.active {
+    transform: translateX(0);
+}
+
+.menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0 25px;
+    margin-bottom: 25px;
+    border-bottom: 1px solid #333333;
+}
+
+.menu-logo {
+    width: 115px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.menu-close {
+    background: transparent;
+    border: none;
+    color: #a1a1a1;
+    font-size: 30px;
+    cursor: pointer;
+}
+
+.menu-links {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.menu-links a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 13px;
+    border-radius: 9px;
+    color: #a1a1a1;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    transition: .2s;
+}
+
+.menu-links a svg {
+    width: 21px;
+    height: 21px;
+    min-width: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.menu-links a:hover,
+.menu-links a.active {
+    background: #202020;
+    color: #ffffff;
+}
+
+/* CABEÇALHO */
+
+.dashboard-heading {
+    position: relative;
+    z-index: 10;
+
+    width: calc(100% - 30px);
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 14px 16px;
+    background: #030a12;
+    border: 2px solid #333333;
+    border-radius: 12px;
+}
+
+.heading-content {
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dashboard-heading h2 {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.user-greeting {
+    color: #a1a1a1;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+/* FILTRO DE PERÍODO */
+
+.period-wrapper {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+}
+
+.period-selector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 155px;
+    min-width: 155px;
+    max-width: 155px;
+    height: 60px;
+    min-height: 60px;
+    max-height: 60px;
+    padding: 10px 8px;
+    border: 2px solid #333333;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #030a12;
+    color: #ffffff;
+    font-family: inherit;
+}
+
+.period-selector:hover,
+.period-selector[aria-expanded="true"] {
+    border-color: #c0c0c0;
+}
+
+.period-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+.calendar-icon,
+.arrow-icon {
+    fill: none;
+    stroke: #a1a1a1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.calendar-icon {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.8;
+}
+
+.arrow-icon {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2;
+    transition: transform .2s;
+}
+
+.period-selector[aria-expanded="true"] .arrow-icon {
+    transform: rotate(180deg);
+}
+
+.period-text {
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* MENU DE PERÍODOS */
+
+.period-menu {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    width: 155px;
+    padding: 7px;
+    background: #030a12;
+    border: 1px solid #333333;
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    z-index: 1002;
+    display: none;
+}
+
+.period-menu.active {
+    display: block;
+}
+
+.period-option {
+    width: 100%;
+    display: block;
+    padding: 12px 11px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #c0c0c0;
+    text-align: left;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.period-option:hover,
+.period-option.active {
+    background: #202020;
+    color: #ffffff;
+}
+
+/* SEIS CARDS */
+
+.dashboard-stats {
+    position: relative;
+    z-index: 1;
+
+    width: calc(100% - 40px);
+    max-width: 900px;
+    margin: 20px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.stats-card {
+    width: 100%;
+    min-height: 112px;
+    padding: 20px;
+    background: #030a12;
+    border: 2px solid #333333;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.stat-icon {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: #c0c0c0;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.stat-content {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.stat-label {
+    color: #a1a1a1;
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 7px;
+}
+
+.stat-value {
+    display: block;
+    font-size: 25px;
+    font-weight: 800;
+    color: #c0c0c0;
+    white-space: nowrap;
+    line-height: 1.25;
+    letter-spacing: -.7px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* MEIOS DE PAGAMENTO */
+
+.payment-section {
+    width: calc(100% - 40px);
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 22px 20px;
+    background: #030a12;
+    border: 2px solid #333333;
+    border-radius: 12px;
+}
+
+.payment-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.payment-heading h3 {
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.payment-period {
+    font-size: 13px;
+    color: #a1a1a1;
+    white-space: nowrap;
+}
+
+.payment-table-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 0 5px 10px;
+    color: #a1a1a1;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.payment-table-header div:nth-child(2) {
+    text-align: right;
+}
+
+.payment-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 10px;
+    min-height: 75px;
+    padding: 9px 5px;
+    border-top: 1px solid #333333;
+}
+
+.payment-method {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.payment-method img {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    object-fit: contain;
+}
+
+.payment-method span {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.payment-approval {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.approval-value {
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #c0c0c0;
+}
+
+.approval-bar {
+    width: 65px;
+    height: 6px;
+    background: #333333;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.approval-fill {
+    width: 0%;
+    height: 100%;
+    background: #c0c0c0;
+    border-radius: 20px;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 480px) {
+    .top-toolbar {
+        height: 85px;
+        padding: 0 7.5%;
+    }
+
+    .toolbar-button svg {
+        width: 23px;
+        height: 35px;
+    }
+
+    .toolbar-right {
+        gap: 35px;
+    }
+
+    .dashboard-heading {
+        width: calc(100% - 26px);
+        padding: 12px;
+        margin: 18px auto;
+    }
+
+    .heading-content {
+        min-height: 62px;
+        gap: 8px;
+    }
+
+    .dashboard-heading h2 {
+        font-size: 18px;
+    }
+
+    .period-selector {
+        width: 155px;
+        min-width: 155px;
+        max-width: 155px;
+        height: 60px;
+        min-height: 60px;
+        max-height: 60px;
+        padding: 10px 8px;
+        gap: 5px;
+    }
+
+    .period-left {
+        gap: 5px;
+    }
+
+    .calendar-icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .period-text {
+        font-size: 10px;
+    }
+
+    .arrow-icon {
+        width: 15px;
+        height: 15px;
+    }
+
+    .period-menu {
+        width: 155px;
+    }
+
+    .period-option {
+        font-size: 11px;
+        padding: 11px 9px;
+    }
+
+    .dashboard-stats {
+        width: calc(100% - 26px);
+        gap: 12px;
+    }
+
+    .stats-card {
+        min-height: 100px;
+        padding: 18px 13px;
+    }
+
+    .stat-item {
+        gap: 12px;
+    }
+
+    .stat-icon {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        margin-bottom: 6px;
+    }
+
+    .stat-value {
+        font-size: 20px;
+        letter-spacing: -.5px;
+    }
+
+    .payment-section {
+        width: calc(100% - 26px);
+        padding: 18px 12px;
+    }
+
+    .payment-heading {
+        margin-bottom: 16px;
+    }
+
+    .payment-heading h3 {
+        font-size: 17px;
+    }
+
+    .payment-period {
+        font-size: 11px;
+    }
+
+    .payment-table-header {
+        font-size: 11px;
+        padding-bottom: 8px;
+        gap: 5px;
+    }
+
+    .payment-row {
+        min-height: 65px;
+        padding: 7px 3px;
+        gap: 5px;
+    }
+
+    .payment-method {
+        gap: 8px;
+    }
+
+    .payment-method img {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+    }
+
+    .payment-method span {
+        font-size: 12px;
+    }
+
+    .approval-value {
+        font-size: 15px;
+    }
+
+    .approval-bar {
+        width: 48px;
+        height: 5px;
+    }
+}
+
+@media (max-width: 350px) {
+    .dashboard-heading {
+        width: calc(100% - 20px);
+        padding: 10px 8px;
+    }
+
+    .dashboard-heading h2 {
+        font-size: 16px;
+    }
+
+    .period-selector {
+        width: 155px;
+        min-width: 155px;
+        max-width: 155px;
+        height: 60px;
+        min-height: 60px;
+        max-height: 60px;
+        padding: 10px 7px;
+        gap: 5px;
+    }
+
+    .period-text {
+        font-size: 9px;
+    }
+
+    .calendar-icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    .arrow-icon {
+        width: 14px;
+        height: 14px;
+    }
+
+    .dashboard-stats {
+        width: calc(100% - 20px);
+    }
+
+    .stats-card {
+        padding: 17px 9px;
+        min-height: 90px;
+    }
+
+    .stat-item {
+        gap: 9px;
+    }
+
+    .stat-icon {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+    }
+
+    .stat-label {
+        font-size: 11px;
+    }
+
+    .stat-value {
+        font-size: 17px;
+    }
+
+    .payment-section {
+        width: calc(100% - 20px);
+        padding: 15px 9px;
+    }
+
+    .payment-heading h3 {
+        font-size: 15px;
+    }
+
+    .payment-method img {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+    }
+
+    .payment-method span {
+        font-size: 11px;
+    }
+
+    .approval-value {
+        font-size: 14px;
+    }
+
+    .approval-bar {
+        width: 40px;
+    }
+}
+
+/* CORES DOS VALORES */
+
+.faturamento .stat-value {
+    color: #C0C0C0;
+}
+
+.lucro .stat-value {
+    color: #22C55E;
+}
+
+.realizadas .stat-value {
+    color: #3B82F6;
+}
+
+.falhas .stat-value {
+    color: #EF4444;
+}
+
+.ticket .stat-value {
+    color: #D4AF37;
+}
+
+.conversao .stat-value {
+    color: #A78BFA;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ABERTURA KLIKPAY -->
+
+<div class="intro-screen" id="introScreen">
+    <img src="images/logo.png" alt="KlikPay" class="intro-logo">
+    <p class="intro-caption">A preparar o teu espaço</p>
+</div>
+
+<!-- BARRA SUPERIOR -->
+
+<nav class="top-toolbar">
+    <div>
+        <button class="toolbar-button"
+                id="menuButton"
+                aria-label="Abrir menu"
+                aria-expanded="false"
+                type="button">
+            <svg viewBox="0 0 24 24">
+                <path d="M3 5h18"/>
+                <path d="M3 12h18"/>
+                <path d="M3 19h18"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="toolbar-right">
+        <button class="toolbar-button" aria-label="Notificações" type="button">
+            <svg viewBox="0 0 24 24">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                <path d="M10 21h4"/>
+            </svg>
+        </button>
+
+        <button class="toolbar-button" aria-label="Tema" type="button">
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2"/>
+                <path d="M12 20v2"/>
+                <path d="m4.93 4.93 1.42 1.42"/>
+                <path d="m17.65 17.65 1.42 1.42"/>
+                <path d="M2 12h2"/>
+                <path d="M20 12h2"/>
+                <path d="m4.93 19.07 1.42-1.42"/>
+                <path d="m17.65 6.35 1.42-1.42"/>
+            </svg>
+        </button>
+    </div>
+</nav>
+
+<!-- MENU LATERAL -->
+
+<div class="menu-overlay" id="menuOverlay"></div>
+
+<aside class="side-menu" id="sideMenu">
+    <div class="menu-header">
+        <img src="images/logo.png" alt="KlikPay" class="menu-logo">
+
+        <button class="menu-close" id="menuClose"
+                aria-label="Fechar menu" type="button">
+            &times;
+        </button>
+    </div>
+
+    <nav class="menu-links">
+
+        <a href="dashboard.html" class="active">
+            <svg viewBox="0 0 24 24">
+                <rect x="3" y="3" width="8" height="8" rx="1"/>
+                <rect x="13" y="3" width="8" height="5" rx="1"/>
+                <rect x="13" y="10" width="8" height="11" rx="1"/>
+                <rect x="3" y="13" width="8" height="8" rx="1"/>
+            </svg>
+            Dashboard
+        </a>
+
+        <a href="produtos.html">
+            <svg viewBox="0 0 24 24">
+                <path d="m3 7 9-4 9 4-9 4-9-4Z"/>
+                <path d="M3 7v10l9 4 9-4V7"/>
+                <path d="M12 11v10"/>
+            </svg>
+            Produtos
+        </a>
+
+        <a href="afiliados.html">
+            <svg viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="10" cy="7" r="4"/>
+                <path d="M20 8v6M23 11h-6"/>
+            </svg>
+            Afiliados
+        </a>
+
+        <a href="vitrine.html">
+            <svg viewBox="0 0 24 24">
+                <path d="M3 10h18l-2-6H5l-2 6Z"/>
+                <path d="M4 10v10h16V10"/>
+                <path d="M9 20v-6h6v6"/>
+            </svg>
+            Vitrine
+        </a>
+
+        <a href="financeiro.html">
+            <svg viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="15" rx="2"/>
+                <path d="M3 10h18"/>
+                <path d="M16 15h2"/>
+            </svg>
+            Financeiro
+        </a>
+
+        <a href="#" id="sair">
+            <svg viewBox="0 0 24 24">
+                <path d="M10 17l5-5-5-5"/>
+                <path d="M15 12H3"/>
+                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>
+            </svg>
+            Sair
+        </a>
+
+    </nav>
+</aside>
+
+<!-- CABEÇALHO -->
+
+<header class="dashboard-heading">
+    <div class="heading-content">
+        <div>
+            <h2>Dashboard</h2>
+            <p class="user-greeting" id="userGreeting"></p>
+        </div>
+
+        <div class="period-wrapper">
+            <button class="period-selector"
+                    id="periodButton"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="periodMenu">
+
+                <span class="period-left">
+                    <svg class="calendar-icon" viewBox="0 0 24 24">
+                        <rect x="3" y="5" width="18" height="16" rx="2"/>
+                        <path d="M16 3v4M8 3v4M3 10h18"/>
+                        <path d="M8 14h.01M12 14h.01M16 14h.01"/>
+                        <path d="M8 17h.01M12 17h.01M16 17h.01"/>
+                    </svg>
+
+                    <span class="period-text" id="periodText">Hoje</span>
+                </span>
+
+                <svg class="arrow-icon" viewBox="0 0 24 24">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </button>
+
+            <div class="period-menu" id="periodMenu">
+                <button class="period-option active" data-period="today">Hoje</button>
+                <button class="period-option" data-period="yesterday">Ontem</button>
+                <button class="period-option" data-period="7days">Últimos 7 dias</button>
+                <button class="period-option" data-period="30days">Últimos 30 dias</button>
+                <button class="period-option" data-period="all">Todo o período</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- SEIS CARDS -->
+
+<main class="dashboard-stats">
+
+    <section class="stats-card">
+        <div class="stat-item faturamento">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <rect x="2" y="5" width="20" height="15" rx="2"/>
+                <path d="M2 10h20"/>
+                <path d="M16 15h2"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Faturamento</div>
+                <div class="stat-value">0,00 MT</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-card">
+        <div class="stat-item lucro">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <path d="M12 2v20"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Lucro</div>
+                <div class="stat-value">0,00 MT</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-card">
+        <div class="stat-item realizadas">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <path d="M3 12h4l3 8 4-16 3 8h4"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Vendas realizadas</div>
+                <div class="stat-value">0</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-card">
+        <div class="stat-item falhas">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m9 9 6 6"/>
+                <path d="m15 9-6 6"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Vendas falhadas</div>
+                <div class="stat-value">0</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-card">
+        <div class="stat-item ticket">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <path d="M4 4h16v16H4z"/>
+                <path d="M8 9h8"/>
+                <path d="M8 13h8"/>
+                <path d="M8 17h4"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Ticket médio</div>
+                <div class="stat-value">0,00 MT</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-card">
+        <div class="stat-item conversao">
+            <svg class="stat-icon" viewBox="0 0 24 24">
+                <path d="M3 17l6-6 4 4 8-9"/>
+                <path d="M15 6h6v6"/>
+            </svg>
+
+            <div class="stat-content">
+                <div class="stat-label">Taxa de conversão</div>
+                <div class="stat-value">0,00%</div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- MEIOS DE PAGAMENTO -->
+
+<section class="payment-section">
+
+    <div class="payment-heading">
+        <h3>Meios de pagamento</h3>
+        <span class="payment-period" id="paymentPeriod">Hoje</span>
+    </div>
+
+    <div class="payment-table-header">
+        <div>Método</div>
+        <div>Desempenho</div>
+    </div>
+
+    <div class="payment-row">
+        <div class="payment-method">
+            <img src="images/mpesa.png" alt="M-Pesa">
+            <span>M-Pesa</span>
+        </div>
+
+        <div class="payment-approval">
+            <span class="approval-value">0,00%</span>
+            <div class="approval-bar">
+                <div class="approval-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="payment-row">
+        <div class="payment-method">
+            <img src="images/emola.png" alt="e-Mola">
+            <span>e-Mola</span>
+        </div>
+
+        <div class="payment-approval">
+            <span class="approval-value">0,00%</span>
+            <div class="approval-bar">
+                <div class="approval-fill"></div>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+<!-- FUNCIONALIDADES -->
+
+<script>
+/* MENU LATERAL */
+
+const menuButton = document.getElementById("menuButton");
+const menuClose = document.getElementById("menuClose");
+const sideMenu = document.getElementById("sideMenu");
+const menuOverlay = document.getElementById("menuOverlay");
+
+/* GARANTIR QUE COMEÇA FECHADO */
+
+sideMenu.classList.remove("active");
+menuOverlay.classList.remove("active");
+menuButton.setAttribute("aria-expanded", "false");
+
+function abrirMenu() {
+    sideMenu.classList.add("active");
+    menuOverlay.classList.add("active");
+
+    menuButton.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+}
+
+function fecharMenu() {
+    sideMenu.classList.remove("active");
+    menuOverlay.classList.remove("active");
+
+    menuButton.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+}
+
+menuButton.addEventListener("click", abrirMenu);
+menuClose.addEventListener("click", fecharMenu);
+menuOverlay.addEventListener("click", fecharMenu);
+
+/* SELETOR DE PERÍODO */
+
+const periodButton = document.getElementById("periodButton");
+const periodMenu = document.getElementById("periodMenu");
+const periodText = document.getElementById("periodText");
+const paymentPeriod = document.getElementById("paymentPeriod");
+
+const periodOptions = document.querySelectorAll(".period-option");
+
+const periodLabels = {
+    today: "Hoje",
+    yesterday: "Ontem",
+    "7days": "Últimos 7 dias",
+    "30days": "Últimos 30 dias",
+    all: "Todo o período"
+};
+
+function fecharPeriodos() {
+    periodMenu.classList.remove("active");
+    periodButton.setAttribute("aria-expanded", "false");
+}
+
+periodButton.addEventListener("click", event => {
+    event.stopPropagation();
+
+    const aberto = periodMenu.classList.toggle("active");
+
+    periodButton.setAttribute(
+        "aria-expanded",
+        String(aberto)
+    );
+});
+
+periodOptions.forEach(opcao => {
+    opcao.addEventListener("click", () => {
+        const periodo = opcao.dataset.period;
+
+        if (!periodLabels[periodo]) return;
+
+        periodText.textContent = periodLabels[periodo];
+        paymentPeriod.textContent = periodLabels[periodo];
+
+        periodOptions.forEach(item => {
+            item.classList.toggle("active", item === opcao);
+        });
+
+        fecharPeriodos();
+    });
+});
+
+/* FECHAR AO CLICAR FORA */
+
+document.addEventListener("click", event => {
+    if (
+        !periodMenu.contains(event.target) &&
+        !periodButton.contains(event.target)
+    ) {
+        fecharPeriodos();
+    }
+});
+
+/* TECLA ESC */
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        fecharMenu();
+        fecharPeriodos();
+    }
+});
+</script>
+
+<!-- FIREBASE: PROTECÇÃO, SESSÃO E ABERTURA -->
+
+<script type="module">
+import { auth } from "./firebase.js";
+
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+const saudacao = document.getElementById("userGreeting");
+const botaoSair = document.getElementById("sair");
+const introScreen = document.getElementById("introScreen");
+
+let aberturaIniciada = false;
+
+onAuthStateChanged(auth, (user) => {
+
+    if (!user) {
+        window.location.replace("entrar.html");
+        return;
+    }
+
+    if (aberturaIniciada) return;
+    aberturaIniciada = true;
+
+    const nome = user.displayName || "Utilizador";
+    saudacao.textContent = nome;
+
+    /* INICIAR ABERTURA */
+
+    document.body.classList.add("intro-start");
+
+    /* AGUARDAR 3 SEGUNDOS */
+
+    window.setTimeout(() => {
+
+        document.body.classList.add("dashboard-loaded");
+
+        introScreen.classList.add("intro-exit");
+
+        /* REMOVER ABERTURA */
+
+        window.setTimeout(() => {
+            introScreen.remove();
+        }, 750);
+
+    }, 3000);
+});
+
+/* TERMINAR SESSÃO */
+
+botaoSair.addEventListener("click", async (event) => {
+
+    event.preventDefault();
+
+    botaoSair.style.pointerEvents = "none";
+    botaoSair.style.opacity = "0.5";
+
+    try {
+        await signOut(auth);
+        window.location.replace("entrar.html");
+
+    } catch (erro) {
+
+        console.error("Erro ao terminar sessão:", erro);
+
+        botaoSair.style.pointerEvents = "";
+        botaoSair.style.opacity = "";
+
+        alert("Não foi possível terminar a sessão. Tenta novamente.");
+    }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505">
+
+  <title>Criar conta | KlikPay</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    body {
+      background: #030a12;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .auth-header {
+      padding: 18px 5%;
+      border-bottom: 1px solid #333;
+    }
+
+    .auth-header img {
+      width: 115px;
+      height: 40px;
+      object-fit: contain;
+    }
+
+    .auth-content {
+      width: 90%;
+      max-width: 440px;
+      margin: 40px auto;
+      flex: 1;
+    }
+
+    .auth-content h1 {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    .auth-description {
+      color: #a1a1a1;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 14px;
+      background: #030a12;
+      border: 2px solid #333;
+      border-radius: 7px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+      box-sizing: border-box;
+    }
+
+    .form-group input:focus {
+      border-color: #c0c0c0;
+    }
+
+    .password-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .password-wrapper input {
+      padding-right: 48px;
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #a1a1a1;
+      cursor: pointer;
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle-password svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .toggle-password:hover {
+      color: #ffffff;
+    }
+
+    .toggle-password:focus-visible {
+      outline: 2px solid #c0c0c0;
+      border-radius: 5px;
+    }
+
+    .terms {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: #a1a1a1;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .terms input {
+      margin-top: 3px;
+      accent-color: #c0c0c0;
+    }
+
+    .terms a {
+      color: #fff;
+    }
+
+    .auth-button {
+      width: 100%;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 5px;
+      padding: 14px;
+    }
+
+    .auth-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .auth-message {
+      display: none;
+      padding: 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .auth-message.error {
+      display: block;
+      background: #2a1515;
+      color: #ff7777;
+      border: 1px solid #713333;
+    }
+
+    .auth-message.success {
+      display: block;
+      background: #14251a;
+      color: #8ce0a5;
+      border: 1px solid #315b3c;
+    }
+
+    .auth-bottom {
+      text-align: center;
+      color: #a1a1a1;
+      font-size: 13px;
+      margin-top: 25px;
+    }
+
+    .auth-bottom a {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .auth-footer {
+      text-align: center;
+      padding: 20px;
+      border-top: 1px solid #333;
+      color: #777;
+      font-size: 12px;
+    }
+
+    @media (max-width: 500px) {
+      .auth-content {
+        margin: 30px auto;
+      }
+
+      .auth-content h1 {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="auth-page">
+
+    <header class="auth-header">
+      <a href="index.html">
+        <img src="images/logo.png" alt="KlikPay">
+      </a>
+    </header>
+
+    <main class="auth-content">
+
+      <span class="tag">JUNTA-TE À KLIKPAY</span>
+
+      <h1>Criar a tua conta</h1>
+
+      <p class="auth-description">
+        Cria a tua conta e começa a comprar e vender
+        produtos digitais na KlikPay.
+      </p>
+
+      <form class="auth-form" id="form-registo">
+
+        <div class="form-group">
+          <label for="nome">Nome completo</label>
+          <input
+            type="text"
+            id="nome"
+            name="nome"
+            placeholder="O teu nome completo"
+            autocomplete="name"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="email">Endereço de email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="exemplo@email.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="telefone">Número de telefone</label>
+          <input
+            type="tel"
+            id="telefone"
+            name="telefone"
+            placeholder="Ex.: 84 123 4567"
+            autocomplete="tel"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="senha">Palavra-passe</label>
+
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="senha"
+              name="senha"
+              placeholder="Mínimo de 8 caracteres"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            >
+
+            <button
+              type="button"
+              class="toggle-password"
+              aria-label="Mostrar palavra-passe"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmar-senha">Confirmar palavra-passe</label>
+
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="confirmar-senha"
+              name="confirmar-senha"
+              placeholder="Repete a tua palavra-passe"
+              autocomplete="new-password"
+              required
+            >
+
+            <button
+              type="button"
+              class="toggle-password"
+              aria-label="Mostrar confirmação da palavra-passe"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <label class="terms">
+          <input type="checkbox" id="termos" required>
+          <span>
+            Aceito os termos de utilização e a política de privacidade
+            da KlikPay.
+          </span>
+        </label>
+
+        <div id="mensagem" class="auth-message" role="alert"></div>
+
+        <button type="submit" class="btn auth-button" id="botao-registo">
+          Criar conta
+        </button>
+
+      </form>
+
+      <p class="auth-bottom">
+        Já tens uma conta?
+        <a href="entrar.html">Entrar</a>
+      </p>
+
+    </main>
+
+    <footer class="auth-footer">
+      © 2026 KlikPay. Todos os direitos reservados.
+    </footer>
+
+  </div>
+
+  <script type="module">
+    import { auth } from "./firebase.js";
+
+    import {
+      createUserWithEmailAndPassword,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const app = auth.app;
+    const db = getFirestore(app);
+
+    const form = document.getElementById("form-registo");
+    const botao = document.getElementById("botao-registo");
+    const mensagem = document.getElementById("mensagem");
+
+    const senha = document.getElementById("senha");
+    const confirmarSenha = document.getElementById("confirmar-senha");
+
+    // Mostrar e ocultar cada palavra-passe independentemente
+    document.querySelectorAll(".toggle-password").forEach((toggle) => {
+
+      toggle.addEventListener("click", function () {
+
+        const input = this.parentElement.querySelector("input");
+        const mostrar = input.type === "password";
+
+        input.type = mostrar ? "text" : "password";
+
+        this.setAttribute(
+          "aria-label",
+          mostrar
+            ? "Ocultar palavra-passe"
+            : "Mostrar palavra-passe"
+        );
+
+        this.setAttribute("aria-pressed", String(mostrar));
+
+        if (mostrar) {
+          this.innerHTML = `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3l18 18"/>
+              <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+              <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15.5 15.5 0 0 1-3 3.8"/>
+              <path d="M6.6 6.6C3.6 8.5 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"/>
+            </svg>
+          `;
+        } else {
+          this.innerHTML = `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          `;
+        }
+
+      });
+
+    });
+
+    // Criar conta
+    form.addEventListener("submit", async function (event) {
+
+      event.preventDefault();
+
+      const nome = document.getElementById("nome").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const telefone = document.getElementById("telefone").value.trim();
+
+      const palavraPasse = senha.value;
+      const confirmacao = confirmarSenha.value;
+
+      mensagem.className = "auth-message";
+      mensagem.textContent = "";
+
+      if (palavraPasse.length < 8) {
+        mensagem.textContent = "A palavra-passe deve ter pelo menos 8 caracteres.";
+        mensagem.className = "auth-message error";
+        return;
+      }
+
+      if (palavraPasse !== confirmacao) {
+        mensagem.textContent = "As palavras-passe não coincidem.";
+        mensagem.className = "auth-message error";
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = "A criar conta...";
+
+      try {
+
+        const credencial = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          palavraPasse
+        );
+
+        await updateProfile(credencial.user, {
+          displayName: nome
+        });
+
+        await setDoc(
+          doc(db, "utilizadores", credencial.user.uid),
+          {
+            nome: nome,
+            email: email,
+            telefone: telefone,
+            criadoEm: serverTimestamp()
+          }
+        );
+
+        mensagem.textContent = "Conta criada com sucesso!";
+        mensagem.className = "auth-message success";
+
+        window.location.href = "dashboard.html";
+
+      } catch (erro) {
+
+        console.error(erro);
+
+        let texto = "Não foi possível criar a conta. Tenta novamente.";
+
+        if (erro.code === "auth/email-already-in-use") {
+          texto = "Este email já está registado.";
+        } else if (erro.code === "auth/invalid-email") {
+          texto = "O endereço de email não é válido.";
+        } else if (erro.code === "auth/weak-password") {
+          texto = "A palavra-passe é demasiado fraca.";
+        } else if (erro.code === "auth/network-request-failed") {
+          texto = "Verifica a tua ligação à internet.";
+        } else if (
+          erro.code === "permission-denied" ||
+          erro.code === "firestore/permission-denied"
+        ) {
+          texto = "A conta foi criada, mas não foi possível guardar os dados do perfil. Contacta o suporte.";
+        }
+
+        mensagem.textContent = texto;
+        mensagem.className = "auth-message error";
+
+        botao.disabled = false;
+        botao.textContent = "Criar conta";
+
+      }
+
+    });
+
+  </script>
+
+</body>
+</html>
