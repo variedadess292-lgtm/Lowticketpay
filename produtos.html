@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030a12">
+
+  <title>Meus produtos | KlikPay</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #030a12;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: auto;
+      padding: 25px 20px 50px;
+    }
+
+    .topo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 35px;
+    }
+
+    .voltar {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #263746;
+      border-radius: 12px;
+      color: white;
+      text-decoration: none;
+      font-size: 21px;
+    }
+
+    .topo h1 {
+      font-size: 19px;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .cabecalho {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .cabecalho h2 {
+      font-size: 25px;
+      margin: 0 0 7px;
+      font-weight: 800;
+    }
+
+    .cabecalho p {
+      color: #929eaa;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .adicionar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #ffffff;
+      color: #030a12;
+      text-decoration: none;
+      padding: 13px 17px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: .2s;
+    }
+
+    .adicionar:hover {
+      background: #dce4eb;
+    }
+
+    .adicionar span {
+      font-size: 21px;
+      line-height: 15px;
+    }
+
+    .lista {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .produto {
+      background: #0c1722;
+      border: 1px solid #1d2b39;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .produto img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      background: #142333;
+      display: block;
+    }
+
+    .produto-info {
+      padding: 16px;
+    }
+
+    .produto-info h3 {
+      font-size: 15px;
+      margin: 0 0 8px;
+      font-weight: 700;
+    }
+
+    .categoria {
+      color: #94a3b2;
+      font-size: 11px;
+      margin-bottom: 13px;
+    }
+
+    .descricao {
+      color: #aab5c0;
+      font-size: 12px;
+      line-height: 1.6;
+      margin-bottom: 15px;
+    }
+
+    .produto-rodape {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid #263746;
+      padding-top: 13px;
+    }
+
+    .preco {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .estado {
+      color: #69d6a0;
+      font-size: 11px;
+      background: #123326;
+      padding: 6px 10px;
+      border-radius: 20px;
+    }
+
+    .mensagem {
+      text-align: center;
+      padding: 65px 20px;
+      background: #0c1722;
+      border: 1px solid #1d2b39;
+      border-radius: 16px;
+    }
+
+    .mensagem .icone {
+      font-size: 40px;
+      margin-bottom: 15px;
+      color: #8b9baa;
+    }
+
+    .mensagem h3 {
+      font-size: 16px;
+      margin: 0 0 9px;
+    }
+
+    .mensagem p {
+      font-size: 12px;
+      color: #929eaa;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    .carregando {
+      text-align: center;
+      color: #929eaa;
+      padding: 40px 10px;
+      font-size: 13px;
+    }
+
+    .erro {
+      color: #ff8585;
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 22px 15px 40px;
+      }
+
+      .cabecalho {
+        align-items: flex-start;
+      }
+
+      .cabecalho h2 {
+        font-size: 21px;
+      }
+
+      .adicionar {
+        padding: 12px;
+        font-size: 12px;
+      }
+
+      .lista {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <div class="topo">
+      <a href="dashboard.html" class="voltar">‹</a>
+      <h1>KlikPay</h1>
+    </div>
+
+    <section class="cabecalho">
+      <div>
+        <h2>Meus produtos</h2>
+        <p>Gerencie os seus produtos digitais.</p>
+      </div>
+
+      <a href="adicionar-produto.html" class="adicionar">
+        <span>+</span>
+        Adicionar
+      </a>
+    </section>
+
+    <section id="lista" class="lista">
+      <div class="carregando">A carregar os seus produtos...</div>
+    </section>
+
+  </main>
+
+  <script type="module">
+
+    import { auth, db } from "./firebase.js";
+
+    import {
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+    import {
+      collection,
+      query,
+      where,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const lista = document.getElementById("lista");
+
+    function escapar(valor) {
+      return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[caracter]);
+    }
+
+    function mostrarVazio() {
+      lista.innerHTML = `
+        <div class="mensagem">
+          <div class="icone">□</div>
+          <h3>Ainda não tem produtos</h3>
+          <p>
+            Os produtos que publicar aparecerão aqui.
+            Comece por adicionar o seu primeiro produto.
+          </p>
+        </div>
+      `;
+    }
+
+    async function carregarProdutos(uid) {
+
+      lista.innerHTML = `
+        <div class="carregando">
+          A carregar os seus produtos...
+        </div>
+      `;
+
+      try {
+
+        const produtosRef = collection(db, "produtos");
+
+        const consulta = query(
+          produtosRef,
+          where("vendedorId", "==", uid),
+          where("estado", "==", "ativo")
+        );
+
+        const resultado = await getDocs(consulta);
+
+        if (resultado.empty) {
+          mostrarVazio();
+          return;
+        }
+
+        lista.innerHTML = "";
+
+        resultado.forEach((documento) => {
+
+          const produto = documento.data();
+
+          const nome = escapar(produto.nome);
+          const descricao = escapar(produto.descricao);
+          const categoria = escapar(produto.categoria);
+          const imagem = escapar(produto.imagemURL);
+
+          const preco = Number(produto.preco).toLocaleString("pt-MZ");
+
+          const imagemFinal = imagem || "images/logo.png";
+
+          lista.innerHTML += `
+            <article class="produto">
+
+              <img
+                src="${imagemFinal}"
+                alt="${nome}"
+                onerror="this.src='images/logo.png'"
+              >
+
+              <div class="produto-info">
+
+                <h3>${nome}</h3>
+
+                <div class="categoria">
+                  ${categoria}
+                </div>
+
+                <div class="descricao">
+                  ${descricao}
+                </div>
+
+                <div class="produto-rodape">
+
+                  <div class="preco">
+                    ${preco} MT
+                  </div>
+
+                  <span class="estado">
+                    Ativo
+                  </span>
+
+                </div>
+
+              </div>
+
+            </article>
+          `;
+
+        });
+
+      } catch (erro) {
+
+        console.error("Erro ao carregar produtos:", erro);
+
+        lista.innerHTML = `
+          <div class="mensagem erro">
+            Não foi possível carregar os produtos.
+            Tente novamente.
+          </div>
+        `;
+
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+
+      if (!user) {
+        window.location.href = "entrar.html";
+        return;
+      }
+
+      carregarProdutos(user.uid);
+
+    });
+
+  </script>
+
+</body>
+</html>
