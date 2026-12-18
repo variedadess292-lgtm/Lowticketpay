@@ -49,9 +49,22 @@
       color: white;
       text-decoration: none;
       font-size: 21px;
+      flex-shrink: 0;
     }
 
-    .topo h1 {
+    .marca {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .marca img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .marca h1 {
       font-size: 19px;
       margin: 0;
       font-weight: 700;
@@ -75,6 +88,7 @@
       color: #929eaa;
       font-size: 13px;
       margin: 0;
+      line-height: 1.7;
     }
 
     .adicionar {
@@ -90,11 +104,6 @@
       font-size: 13px;
       font-weight: 800;
       white-space: nowrap;
-      transition: .2s;
-    }
-
-    .adicionar:hover {
-      background: #dce4eb;
     }
 
     .adicionar span {
@@ -174,12 +183,7 @@
       background: #0c1722;
       border: 1px solid #1d2b39;
       border-radius: 16px;
-    }
-
-    .mensagem .icone {
-      font-size: 40px;
-      margin-bottom: 15px;
-      color: #8b9baa;
+      grid-column: 1 / -1;
     }
 
     .mensagem h3 {
@@ -199,6 +203,7 @@
       color: #929eaa;
       padding: 40px 10px;
       font-size: 13px;
+      grid-column: 1 / -1;
     }
 
     .erro {
@@ -235,11 +240,22 @@
   <main class="container">
 
     <div class="topo">
-      <a href="dashboard.html" class="voltar">‹</a>
-      <h1>KlikPay</h1>
+
+      <a
+        href="dashboard.html"
+        class="voltar"
+        onclick="if (history.length > 1) { history.back(); return false; }"
+      >‹</a>
+
+      <div class="marca">
+        <img src="images/logo.png" alt="KlikPay">
+        <h1>KlikPay</h1>
+      </div>
+
     </div>
 
     <section class="cabecalho">
+
       <div>
         <h2>Meus produtos</h2>
         <p>Gerencie os seus produtos digitais.</p>
@@ -249,10 +265,13 @@
         <span>+</span>
         Adicionar
       </a>
+
     </section>
 
     <section id="lista" class="lista">
-      <div class="carregando">A carregar os seus produtos...</div>
+      <div class="carregando">
+        A carregar os seus produtos...
+      </div>
     </section>
 
   </main>
@@ -287,7 +306,6 @@
     function mostrarVazio() {
       lista.innerHTML = `
         <div class="mensagem">
-          <div class="icone">□</div>
           <h3>Ainda não tem produtos</h3>
           <p>
             Os produtos que publicar aparecerão aqui.
