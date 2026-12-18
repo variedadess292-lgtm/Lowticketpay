@@ -287,11 +287,17 @@
   </div>
 
   <script type="module">
-    import { auth } from "./firebase.js";
+    import { auth, db } from "./firebase.js";
 
     import {
-      signInWithEmailAndPassword
+      signInWithEmailAndPassword,
+      signOut
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+    import {
+      doc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const senha = document.getElementById("senha");
     const toggle = document.getElementById("togglePassword");
@@ -316,7 +322,6 @@
       toggle.setAttribute("aria-pressed", String(mostrar));
 
       if (mostrar) {
-        // Ícone de olho fechado
         eyeIcon.innerHTML = `
           <path d="M3 3l18 18"/>
           <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
@@ -324,7 +329,6 @@
           <path d="M6.6 6.6C3.6 8.5 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"/>
         `;
       } else {
-        // Ícone de olho aberto
         eyeIcon.innerHTML = `
           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
           <circle cx="12" cy="12" r="3"/>
@@ -334,6 +338,7 @@
 
     // Iniciar sessão
     form.addEventListener("submit", async function (event) {
+
       event.preventDefault();
 
       const email = document.getElementById("email").value.trim();
@@ -346,31 +351,78 @@
       mensagem.textContent = "";
 
       try {
-        await signInWithEmailAndPassword(
+
+        const credencial = await signInWithEmailAndPassword(
           auth,
           email,
           palavraPasse
         );
 
+        // Consultar perfil no Firestore
+        const referencia = doc(
+          db,
+          "utilizadores",
+          credencial.user.uid
+        );
+
+        const perfil = await getDoc(referencia);
+
+        if (!perfil.exists()) {
+          await signOut(auth);
+          throw new Error("perfil-nao-encontrado");
+        }
+
+        const dados = perfil.data();
+
+        if (dados.estadoConta !== "ativo") {
+          await signOut(auth);
+          throw new Error("conta-inativa");
+        }
+
+        // Acesso autorizado
         window.location.href = "dashboard.html";
 
       } catch (erro) {
+
         console.error(erro);
 
         let texto = "Não foi possível iniciar sessão. Tenta novamente.";
 
-        if (
+        if (erro.message === "perfil-nao-encontrado") {
+
+          texto = "Não foi possível localizar o perfil desta conta. Contacta o suporte.";
+
+        } else if (erro.message === "conta-inativa") {
+
+          texto = "Esta conta não está ativa. Contacta o suporte.";
+
+        } else if (
           erro.code === "auth/invalid-credential" ||
           erro.code === "auth/wrong-password" ||
           erro.code === "auth/user-not-found"
         ) {
+
           texto = "Email ou palavra-passe incorrectos.";
+
         } else if (erro.code === "auth/invalid-email") {
+
           texto = "O endereço de email não é válido.";
+
         } else if (erro.code === "auth/too-many-requests") {
+
           texto = "Muitas tentativas. Aguarda um pouco e tenta novamente.";
+
         } else if (erro.code === "auth/network-request-failed") {
+
           texto = "Verifica a tua ligação à internet.";
+
+        } else if (
+          erro.code === "permission-denied" ||
+          erro.code === "firestore/permission-denied"
+        ) {
+
+          texto = "Não foi possível verificar o perfil. Tenta novamente.";
+
         }
 
         mensagem.textContent = texto;
@@ -378,8 +430,11 @@
 
         botao.disabled = false;
         botao.textContent = "Entrar";
+
       }
+
     });
+
   </script>
 
 </body>
