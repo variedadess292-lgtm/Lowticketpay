@@ -8,6 +8,7 @@
 <title>KlikPay - Dashboard</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
 * {
@@ -71,29 +72,29 @@ body.intro-start .intro-caption {
 body > .top-toolbar,
 body > .dashboard-heading,
 body > .dashboard-stats,
+body > .performance-section,
 body > .payment-section {
     opacity: 0;
     visibility: hidden;
 }
 
-/* O MENU COMEÇA FECHADO */
+/* MENU COMEÇA FECHADO */
 
 body > .menu-overlay,
 body > .side-menu {
     visibility: hidden;
 }
 
-/* REVELAR O DASHBOARD */
+/* REVELAR DASHBOARD */
 
 body.dashboard-loaded > .top-toolbar,
 body.dashboard-loaded > .dashboard-heading,
 body.dashboard-loaded > .dashboard-stats,
+body.dashboard-loaded > .performance-section,
 body.dashboard-loaded > .payment-section {
     visibility: visible;
     animation: dashboardReveal .85s ease forwards;
 }
-
-/* O MENU SÓ FICA VISÍVEL QUANDO ESTÁ ATIVO */
 
 body.dashboard-loaded > .menu-overlay:not(.active),
 body.dashboard-loaded > .side-menu:not(.active) {
@@ -143,6 +144,7 @@ body.dashboard-loaded > .side-menu.active {
     body.dashboard-loaded > .top-toolbar,
     body.dashboard-loaded > .dashboard-heading,
     body.dashboard-loaded > .dashboard-stats,
+    body.dashboard-loaded > .performance-section,
     body.dashboard-loaded > .payment-section {
         animation-duration: .01ms;
     }
@@ -289,7 +291,6 @@ body.dashboard-loaded > .side-menu.active {
 .dashboard-heading {
     position: relative;
     z-index: 10;
-
     width: calc(100% - 30px);
     max-width: 900px;
     margin: 20px auto;
@@ -318,7 +319,7 @@ body.dashboard-loaded > .side-menu.active {
     margin-top: 5px;
 }
 
-/* FILTRO DE PERÍODO */
+/* FILTRO GLOBAL DE PERÍODO */
 
 .period-wrapper {
     position: relative;
@@ -440,7 +441,6 @@ body.dashboard-loaded > .side-menu.active {
 .dashboard-stats {
     position: relative;
     z-index: 1;
-
     width: calc(100% - 40px);
     max-width: 900px;
     margin: 20px auto;
@@ -502,6 +502,76 @@ body.dashboard-loaded > .side-menu.active {
     line-height: 1.25;
     letter-spacing: -.7px;
     font-variant-numeric: tabular-nums;
+}
+
+/* CORES DOS VALORES */
+
+.faturamento .stat-value {
+    color: #C0C0C0;
+}
+
+.lucro .stat-value {
+    color: #22C55E;
+}
+
+.realizadas .stat-value {
+    color: #3B82F6;
+}
+
+.falhas .stat-value {
+    color: #EF4444;
+}
+
+.ticket .stat-value {
+    color: #D4AF37;
+}
+
+.conversao .stat-value {
+    color: #A78BFA;
+}
+
+/* DESEMPENHO DE VENDAS */
+
+.performance-section {
+    width: calc(100% - 40px);
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 22px 20px;
+    background: #030a12;
+    border: 2px solid #333333;
+    border-radius: 12px;
+}
+
+.performance-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 22px;
+}
+
+.performance-heading h3 {
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.performance-period {
+    color: #a1a1a1;
+    font-size: 12px;
+}
+
+.chart-container {
+    position: relative;
+    width: 100%;
+    height: 240px;
+}
+
+.chart-status {
+    margin-top: 17px;
+    padding-top: 14px;
+    border-top: 1px solid #333333;
+    color: #777777;
+    font-size: 11px;
+    text-align: center;
 }
 
 /* MEIOS DE PAGAMENTO */
@@ -708,6 +778,19 @@ body.dashboard-loaded > .side-menu.active {
         letter-spacing: -.5px;
     }
 
+    .performance-section {
+        width: calc(100% - 26px);
+        padding: 18px 12px;
+    }
+
+    .performance-heading h3 {
+        font-size: 17px;
+    }
+
+    .chart-container {
+        height: 210px;
+    }
+
     .payment-section {
         width: calc(100% - 26px);
         padding: 18px 12px;
@@ -823,6 +906,19 @@ body.dashboard-loaded > .side-menu.active {
         font-size: 17px;
     }
 
+    .performance-section {
+        width: calc(100% - 20px);
+        padding: 15px 9px;
+    }
+
+    .performance-heading h3 {
+        font-size: 15px;
+    }
+
+    .chart-container {
+        height: 190px;
+    }
+
     .payment-section {
         width: calc(100% - 20px);
         padding: 15px 9px;
@@ -849,32 +945,6 @@ body.dashboard-loaded > .side-menu.active {
     .approval-bar {
         width: 40px;
     }
-}
-
-/* CORES DOS VALORES */
-
-.faturamento .stat-value {
-    color: #C0C0C0;
-}
-
-.lucro .stat-value {
-    color: #22C55E;
-}
-
-.realizadas .stat-value {
-    color: #3B82F6;
-}
-
-.falhas .stat-value {
-    color: #EF4444;
-}
-
-.ticket .stat-value {
-    color: #D4AF37;
-}
-
-.conversao .stat-value {
-    color: #A78BFA;
 }
 </style>
 </head>
@@ -1036,11 +1106,11 @@ body.dashboard-loaded > .side-menu.active {
             </button>
 
             <div class="period-menu" id="periodMenu">
-                <button class="period-option active" data-period="today">Hoje</button>
-                <button class="period-option" data-period="yesterday">Ontem</button>
-                <button class="period-option" data-period="7days">Últimos 7 dias</button>
-                <button class="period-option" data-period="30days">Últimos 30 dias</button>
-                <button class="period-option" data-period="all">Todo o período</button>
+                <button class="period-option active" data-period="today" type="button">Hoje</button>
+                <button class="period-option" data-period="yesterday" type="button">Ontem</button>
+                <button class="period-option" data-period="7days" type="button">Últimos 7 dias</button>
+                <button class="period-option" data-period="30days" type="button">Últimos 30 dias</button>
+                <button class="period-option" data-period="all" type="button">Todo o período</button>
             </div>
         </div>
     </div>
@@ -1139,6 +1209,27 @@ body.dashboard-loaded > .side-menu.active {
 
 </main>
 
+<!-- DESEMPENHO DE VENDAS -->
+
+<section class="performance-section">
+
+    <div class="performance-heading">
+        <h3>Desempenho de vendas</h3>
+        <span class="performance-period" id="performancePeriod">
+            Hoje
+        </span>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="salesChart"></canvas>
+    </div>
+
+    <div class="chart-status">
+        Aguardando ligação ao Firestore
+    </div>
+
+</section>
+
 <!-- MEIOS DE PAGAMENTO -->
 
 <section class="payment-section">
@@ -1219,12 +1310,14 @@ menuButton.addEventListener("click", abrirMenu);
 menuClose.addEventListener("click", fecharMenu);
 menuOverlay.addEventListener("click", fecharMenu);
 
-/* SELETOR DE PERÍODO */
+/* FILTRO GLOBAL DE PERÍODO */
 
 const periodButton = document.getElementById("periodButton");
 const periodMenu = document.getElementById("periodMenu");
 const periodText = document.getElementById("periodText");
+
 const paymentPeriod = document.getElementById("paymentPeriod");
+const performancePeriod = document.getElementById("performancePeriod");
 
 const periodOptions = document.querySelectorAll(".period-option");
 
@@ -1252,18 +1345,32 @@ periodButton.addEventListener("click", event => {
     );
 });
 
+/* ATUALIZAR TODOS OS ELEMENTOS COM O MESMO FILTRO */
+
+function atualizarPeriodo(periodo) {
+
+    if (!periodLabels[periodo]) return;
+
+    const nomePeriodo = periodLabels[periodo];
+
+    periodText.textContent = nomePeriodo;
+    paymentPeriod.textContent = nomePeriodo;
+    performancePeriod.textContent = nomePeriodo;
+
+    periodOptions.forEach(item => {
+        item.classList.toggle(
+            "active",
+            item.dataset.period === periodo
+        );
+    });
+
+    atualizarGrafico(periodo);
+}
+
 periodOptions.forEach(opcao => {
     opcao.addEventListener("click", () => {
-        const periodo = opcao.dataset.period;
 
-        if (!periodLabels[periodo]) return;
-
-        periodText.textContent = periodLabels[periodo];
-        paymentPeriod.textContent = periodLabels[periodo];
-
-        periodOptions.forEach(item => {
-            item.classList.toggle("active", item === opcao);
-        });
+        atualizarPeriodo(opcao.dataset.period);
 
         fecharPeriodos();
     });
@@ -1288,6 +1395,191 @@ document.addEventListener("keydown", event => {
         fecharPeriodos();
     }
 });
+
+/* GRÁFICO DE DESEMPENHO */
+
+const chartCanvas = document.getElementById("salesChart");
+
+function obterDatas(periodo) {
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    if (periodo === "today") {
+        return ["Hoje"];
+    }
+
+    if (periodo === "yesterday") {
+        return ["Ontem"];
+    }
+
+    if (periodo === "7days") {
+
+        const labels = [];
+
+        for (let i = 6; i >= 0; i--) {
+            const data = new Date(hoje);
+            data.setDate(hoje.getDate() - i);
+
+            labels.push(
+                data.toLocaleDateString("pt-PT", {
+                    day: "2-digit",
+                    month: "2-digit"
+                })
+            );
+        }
+
+        return labels;
+    }
+
+    if (periodo === "30days") {
+
+        const labels = [];
+
+        for (let i = 29; i >= 0; i--) {
+            const data = new Date(hoje);
+            data.setDate(hoje.getDate() - i);
+
+            labels.push(
+                data.toLocaleDateString("pt-PT", {
+                    day: "2-digit",
+                    month: "2-digit"
+                })
+            );
+        }
+
+        return labels;
+    }
+
+    return ["Período completo"];
+}
+
+const salesChart = new Chart(chartCanvas, {
+    type: "line",
+
+    data: {
+        labels: obterDatas("today"),
+
+        datasets: [{
+            label: "Faturamento",
+            data: [0],
+
+            borderColor: "#22C55E",
+            backgroundColor: "rgba(34, 197, 94, 0.10)",
+
+            borderWidth: 3,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: "#22C55E",
+
+            fill: true,
+            tension: 0.4
+        }]
+    },
+
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        interaction: {
+            intersect: false,
+            mode: "index"
+        },
+
+        plugins: {
+            legend: {
+                display: false
+            },
+
+            tooltip: {
+                backgroundColor: "#151515",
+                titleColor: "#ffffff",
+                bodyColor: "#c0c0c0",
+                borderColor: "#333333",
+                borderWidth: 1,
+
+                callbacks: {
+                    label: function(context) {
+                        return " " +
+                            Number(context.parsed.y).toLocaleString("pt-PT", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }) + " MT";
+                    }
+                }
+            }
+        },
+
+        scales: {
+            x: {
+                grid: {
+                    display: false
+                },
+
+                ticks: {
+                    color: "#777777",
+                    font: {
+                        family: "Plus Jakarta Sans",
+                        size: 10
+                    },
+
+                    maxTicksLimit: 7
+                },
+
+                border: {
+                    display: false
+                }
+            },
+
+            y: {
+                beginAtZero: true,
+
+                grid: {
+                    color: "rgba(255,255,255,0.06)"
+                },
+
+                ticks: {
+                    color: "#777777",
+                    font: {
+                        family: "Plus Jakarta Sans",
+                        size: 10
+                    },
+
+                    callback: function(value) {
+                        return value + " MT";
+                    }
+                },
+
+                border: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+/* ATUALIZAR GRÁFICO CONFORME O FILTRO SUPERIOR */
+
+function atualizarGrafico(periodo) {
+
+    const labels = obterDatas(periodo);
+
+    salesChart.data.labels = labels;
+
+    /*
+      Ainda não existem dados do Firestore.
+      Por isso, os valores permanecem a zero.
+    */
+
+    salesChart.data.datasets[0].data =
+        labels.map(() => 0);
+
+    salesChart.update();
+}
+
+/* ESTADO INICIAL */
+
+atualizarPeriodo("today");
 </script>
 
 <!-- FIREBASE: PROTECÇÃO, SESSÃO E ABERTURA -->
