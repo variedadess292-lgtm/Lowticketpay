@@ -360,7 +360,7 @@
   </div>
 
   <script type="module">
-    import { auth } from "./firebase.js";
+    import { auth, db } from "./firebase.js";
 
     import {
       createUserWithEmailAndPassword,
@@ -368,14 +368,10 @@
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
     import {
-      getFirestore,
       doc,
       setDoc,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-    const app = auth.app;
-    const db = getFirestore(app);
 
     const form = document.getElementById("form-registo");
     const botao = document.getElementById("botao-registo");
@@ -455,6 +451,8 @@
       botao.disabled = true;
       botao.textContent = "A criar conta...";
 
+      let contaCriada = false;
+
       try {
 
         const credencial = await createUserWithEmailAndPassword(
@@ -462,6 +460,8 @@
           email,
           palavraPasse
         );
+
+        contaCriada = true;
 
         await updateProfile(credencial.user, {
           displayName: nome
@@ -473,6 +473,8 @@
             nome: nome,
             email: email,
             telefone: telefone,
+            fotoURL: "",
+            estadoConta: "ativo",
             criadoEm: serverTimestamp()
           }
         );
@@ -488,19 +490,26 @@
 
         let texto = "Não foi possível criar a conta. Tenta novamente.";
 
-        if (erro.code === "auth/email-already-in-use") {
+        if (contaCriada) {
+
+          texto = "A conta foi criada, mas houve um problema ao guardar o perfil. Contacta o suporte antes de tentares criar outra conta.";
+
+        } else if (erro.code === "auth/email-already-in-use") {
+
           texto = "Este email já está registado.";
+
         } else if (erro.code === "auth/invalid-email") {
+
           texto = "O endereço de email não é válido.";
+
         } else if (erro.code === "auth/weak-password") {
+
           texto = "A palavra-passe é demasiado fraca.";
+
         } else if (erro.code === "auth/network-request-failed") {
+
           texto = "Verifica a tua ligação à internet.";
-        } else if (
-          erro.code === "permission-denied" ||
-          erro.code === "firestore/permission-denied"
-        ) {
-          texto = "A conta foi criada, mas não foi possível guardar os dados do perfil. Contacta o suporte.";
+
         }
 
         mensagem.textContent = texto;
