@@ -1,1 +1,1037 @@
 
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030a12">
+
+  <title>Adicionar produto | KlikPay</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #030a12;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+      padding: 25px 20px 60px;
+    }
+
+    .topo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .voltar {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #263746;
+      border-radius: 12px;
+      color: white;
+      text-decoration: none;
+      font-size: 23px;
+    }
+
+    .titulo h1 {
+      font-size: 23px;
+      margin: 0 0 6px;
+      font-weight: 800;
+    }
+
+    .titulo p {
+      font-size: 12px;
+      color: #929eaa;
+      margin: 0;
+    }
+
+    .secao {
+      background: #0c1722;
+      border: 1px solid #1d2b39;
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .secao h2 {
+      font-size: 16px;
+      margin: 0 0 7px;
+      font-weight: 800;
+    }
+
+    .subtitulo {
+      color: #929eaa;
+      font-size: 12px;
+      line-height: 1.6;
+      margin: 0 0 22px;
+    }
+
+    .campo { margin-bottom: 19px; }
+    .campo:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 9px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: #07111b;
+      border: 1px solid #293b4c;
+      border-radius: 10px;
+      padding: 14px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: #aebdca;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #647383;
+    }
+
+    textarea {
+      min-height: 115px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    select option { background: #0c1722; }
+
+    select:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+    }
+
+    .ajuda {
+      display: block;
+      color: #82909e;
+      font-size: 11px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .preco-box { position: relative; }
+
+    .preco-box input { padding-right: 55px; }
+
+    .moeda {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #aab5c0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .upload {
+      border: 1px dashed #425466;
+      border-radius: 12px;
+      padding: 22px 15px;
+      text-align: center;
+      cursor: pointer;
+      background: #07111b;
+      display: block;
+    }
+
+    .upload .icone {
+      font-size: 27px;
+      margin-bottom: 9px;
+      color: #aebdca;
+    }
+
+    .upload strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .upload small {
+      color: #82909e;
+      font-size: 10px;
+    }
+
+    .upload input { display: none; }
+
+    .preview {
+      display: none;
+      width: 100%;
+      max-height: 230px;
+      object-fit: contain;
+      background: #07111b;
+      border-radius: 10px;
+      margin-top: 13px;
+    }
+
+    .ficheiro-nome {
+      display: none;
+      margin-top: 12px;
+      padding: 11px;
+      border-radius: 9px;
+      background: #142333;
+      color: #c5d1dc;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .opcao {
+      border: 1px solid #293b4c;
+      border-radius: 13px;
+      padding: 17px;
+      margin-top: 14px;
+      background: #09141f;
+    }
+
+    .opcao-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .opcao-titulo {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .opcao-descricao {
+      font-size: 11px;
+      color: #929eaa;
+      line-height: 1.5;
+    }
+
+    .switch {
+      position: relative;
+      width: 45px;
+      height: 25px;
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+    }
+
+    .switch span {
+      position: absolute;
+      inset: 0;
+      background: #344352;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .switch span:before {
+      content: "";
+      position: absolute;
+      width: 19px;
+      height: 19px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: .2s;
+    }
+
+    .switch input:checked + span { background: #ffffff; }
+
+    .switch input:checked + span:before {
+      transform: translateX(20px);
+      background: #030a12;
+    }
+
+    .configuracao {
+      display: none;
+      border-top: 1px solid #293b4c;
+      margin-top: 17px;
+      padding-top: 17px;
+    }
+
+    .configuracao.aberta { display: block; }
+
+    .comissao { position: relative; }
+    .comissao input { padding-right: 45px; }
+
+    .percentagem {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #aab5c0;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .publicar {
+      width: 100%;
+      padding: 16px;
+      background: #ffffff;
+      color: #030a12;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+
+    .publicar:active { opacity: .8; }
+
+    .publicar:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .aviso {
+      color: #aab5c0;
+      background: #101e2b;
+      border: 1px solid #293b4c;
+      border-radius: 11px;
+      padding: 13px;
+      font-size: 11px;
+      line-height: 1.6;
+      margin-top: 15px;
+    }
+
+    .mensagem {
+      display: none;
+      padding: 14px;
+      margin-top: 15px;
+      border-radius: 10px;
+      background: #142333;
+      color: #d7e1ea;
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 520px) {
+      .container { padding: 22px 15px 45px; }
+      .secao { padding: 18px; }
+      .titulo h1 { font-size: 21px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="container">
+
+  <div class="topo">
+    <a
+      href="produtos.html"
+      class="voltar"
+      onclick="if (history.length > 1) { history.back(); return false; }"
+    >‹</a>
+
+    <div class="titulo">
+      <h1>Adicionar produto</h1>
+      <p>Preencha os dados para cadastrar o seu produto.</p>
+    </div>
+  </div>
+
+  <form id="formProduto">
+
+    <section class="secao">
+      <h2>Informações do produto</h2>
+      <p class="subtitulo">
+        Apresente o seu produto aos compradores.
+      </p>
+
+      <div class="campo">
+        <label for="nome">Nome do produto</label>
+        <input
+          type="text"
+          id="nome"
+          placeholder="Ex.: Curso de Marketing Digital"
+          maxlength="100"
+          required
+        >
+      </div>
+
+      <div class="campo">
+        <label for="descricao">Descrição do produto</label>
+        <textarea
+          id="descricao"
+          placeholder="Explique o que o comprador vai receber..."
+          maxlength="3000"
+          required
+        ></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="categoria">Categoria</label>
+        <select id="categoria" required>
+          <option value="">Selecionar categoria</option>
+          <option>E-books e livros digitais</option>
+          <option>Cursos e formação</option>
+          <option>Design e artes gráficas</option>
+          <option>Templates e documentos</option>
+          <option>Software e aplicações</option>
+          <option>Música e áudio</option>
+          <option>Vídeos e conteúdos digitais</option>
+          <option>Fotografia e imagens</option>
+          <option>Marketing e negócios</option>
+          <option>Programação e tecnologia</option>
+          <option>Jogos e entretenimento</option>
+          <option>Outros produtos digitais</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="preco">Preço de venda</label>
+        <div class="preco-box">
+          <input
+            type="number"
+            id="preco"
+            placeholder="Ex.: 500"
+            min="1"
+            step="0.01"
+            required
+          >
+          <span class="moeda">MT</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2>Imagem do produto</h2>
+      <p class="subtitulo">
+        Escolha uma imagem para apresentar o seu produto.
+      </p>
+
+      <label class="upload" for="imagem">
+        <div class="icone">＋</div>
+        <strong>Adicionar imagem</strong>
+        <small>Selecione uma imagem do seu dispositivo. Máximo 15 MB.</small>
+        <input type="file" id="imagem" accept="image/*" required>
+      </label>
+
+      <img id="preview" class="preview" alt="Pré-visualização">
+      <div id="imagemNome" class="ficheiro-nome"></div>
+    </section>
+
+    <section class="secao">
+      <h2>Ficheiro digital</h2>
+      <p class="subtitulo">
+        Selecione o ficheiro que será entregue ao comprador após a compra.
+      </p>
+
+      <label class="upload" for="ficheiro">
+        <div class="icone">↑</div>
+        <strong>Adicionar ficheiro digital</strong>
+        <small>Selecione o ficheiro do produto. Máximo 15 MB.</small>
+        <input type="file" id="ficheiro" required>
+      </label>
+
+      <div id="ficheiroNome" class="ficheiro-nome"></div>
+
+      <span class="ajuda">
+        O ficheiro será armazenado no MEGA. A entrega ao comprador será ativada após a integração dos pagamentos e do sistema de entrega segura.
+      </span>
+    </section>
+
+    <section class="secao">
+      <h2>Ofertas adicionais</h2>
+      <p class="subtitulo">
+        Aumente o valor das suas vendas com ofertas complementares.
+      </p>
+
+      <div class="opcao">
+        <div class="opcao-topo">
+          <div>
+            <div class="opcao-titulo">Upsell</div>
+            <div class="opcao-descricao">
+              Ofereça outro produto ao comprador depois da compra.
+            </div>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="upsellAtivo">
+            <span></span>
+          </label>
+        </div>
+
+        <div class="configuracao" id="configUpsell">
+          <div class="campo">
+            <label for="upsellProduto">Produto de Upsell</label>
+            <select id="upsellProduto">
+              <option value="">A carregar produtos...</option>
+            </select>
+            <span class="ajuda" id="ajudaUpsell">
+              Selecione um dos seus produtos publicados.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="opcao">
+        <div class="opcao-topo">
+          <div>
+            <div class="opcao-titulo">Order Bump</div>
+            <div class="opcao-descricao">
+              Ofereça um produto adicional durante o checkout.
+            </div>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="bumpAtivo">
+            <span></span>
+          </label>
+        </div>
+
+        <div class="configuracao" id="configBump">
+          <div class="campo">
+            <label for="bumpProduto">Produto de Order Bump</label>
+            <select id="bumpProduto">
+              <option value="">A carregar produtos...</option>
+            </select>
+            <span class="ajuda" id="ajudaBump">
+              Selecione um dos seus produtos publicados.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="opcao">
+        <div class="opcao-topo">
+          <div>
+            <div class="opcao-titulo">Afiliação</div>
+            <div class="opcao-descricao">
+              Permita que outras pessoas promovam o seu produto e recebam comissão.
+            </div>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="afiliacaoAtiva">
+            <span></span>
+          </label>
+        </div>
+
+        <div class="configuracao" id="configAfiliacao">
+          <div class="campo">
+            <label for="comissao">Comissão do afiliado</label>
+
+            <div class="comissao">
+              <input
+                type="number"
+                id="comissao"
+                placeholder="Ex.: 30"
+                min="1"
+                max="90"
+                step="0.1"
+              >
+              <span class="percentagem">%</span>
+            </div>
+
+            <span class="ajuda">
+              Defina a percentagem do preço de venda que será paga ao afiliado.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <button type="submit" class="publicar">
+      Publicar produto
+    </button>
+
+    <div class="aviso">
+      Os produtos serão registados como pendentes até à conclusão da integração segura dos pagamentos e da entrega dos ficheiros.
+    </div>
+
+    <div id="mensagem" class="mensagem"></div>
+
+  </form>
+</main>
+
+<script type="module">
+
+import { auth, db } from "./firebase.js";
+
+import {
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const SERVIDOR_MEGA = "https://klikpay-mega.onrender.com";
+const LIMITE = 15 * 1024 * 1024;
+
+const form = document.getElementById("formProduto");
+const botaoPublicar = form.querySelector(".publicar");
+const mensagem = document.getElementById("mensagem");
+
+const imagem = document.getElementById("imagem");
+const ficheiro = document.getElementById("ficheiro");
+
+const preview = document.getElementById("preview");
+const imagemNome = document.getElementById("imagemNome");
+const ficheiroNome = document.getElementById("ficheiroNome");
+
+const upsellProduto = document.getElementById("upsellProduto");
+const bumpProduto = document.getElementById("bumpProduto");
+
+const upsellAtivo = document.getElementById("upsellAtivo");
+const bumpAtivo = document.getElementById("bumpAtivo");
+const afiliacaoAtiva = document.getElementById("afiliacaoAtiva");
+
+const comissao = document.getElementById("comissao");
+
+let utilizadorAtual = null;
+
+// ABRIR E FECHAR CONFIGURAÇÕES
+
+function configurarOpcao(checkboxId, configuracaoId) {
+  const checkbox = document.getElementById(checkboxId);
+  const configuracao = document.getElementById(configuracaoId);
+
+  checkbox.addEventListener("change", () => {
+    configuracao.classList.toggle("aberta", checkbox.checked);
+  });
+}
+
+configurarOpcao("upsellAtivo", "configUpsell");
+configurarOpcao("bumpAtivo", "configBump");
+configurarOpcao("afiliacaoAtiva", "configAfiliacao");
+
+// COMISSÃO
+
+afiliacaoAtiva.addEventListener("change", () => {
+  comissao.required = afiliacaoAtiva.checked;
+});
+
+// VALIDAR TAMANHO
+
+function ficheiroValido(arquivo, nome) {
+  if (!arquivo) {
+    alert(`Selecione ${nome}.`);
+    return false;
+  }
+
+  if (arquivo.size > LIMITE) {
+    alert(`${nome} ultrapassa o limite de 15 MB.`);
+    return false;
+  }
+
+  return true;
+}
+
+// PRÉ-VISUALIZAÇÃO DA IMAGEM
+
+imagem.addEventListener("change", () => {
+  const arquivo = imagem.files[0];
+
+  if (!arquivo) return;
+
+  if (!arquivo.type.startsWith("image/")) {
+    alert("Selecione uma imagem válida.");
+    imagem.value = "";
+    return;
+  }
+
+  if (!ficheiroValido(arquivo, "a imagem")) {
+    imagem.value = "";
+    return;
+  }
+
+  if (preview.src.startsWith("blob:")) {
+    URL.revokeObjectURL(preview.src);
+  }
+
+  preview.src = URL.createObjectURL(arquivo);
+  preview.style.display = "block";
+
+  imagemNome.textContent = arquivo.name;
+  imagemNome.style.display = "block";
+});
+
+// NOME DO FICHEIRO DIGITAL
+
+ficheiro.addEventListener("change", () => {
+  const arquivo = ficheiro.files[0];
+
+  if (!arquivo) return;
+
+  if (!ficheiroValido(arquivo, "o ficheiro digital")) {
+    ficheiro.value = "";
+    return;
+  }
+
+  ficheiroNome.textContent =
+    arquivo.name + " (" +
+    (arquivo.size / (1024 * 1024)).toFixed(2) +
+    " MB)";
+
+  ficheiroNome.style.display = "block";
+});
+
+// CARREGAR PRODUTOS DO VENDEDOR
+
+async function carregarProdutos(uid) {
+  upsellProduto.innerHTML =
+    '<option value="">A carregar produtos...</option>';
+
+  bumpProduto.innerHTML =
+    '<option value="">A carregar produtos...</option>';
+
+  try {
+    const referencia = collection(db, "produtos");
+
+    const consulta = query(
+      referencia,
+      where("vendedorId", "==", uid),
+      where("estado", "==", "ativo")
+    );
+
+    const resultado = await getDocs(consulta);
+
+    const produtos = [];
+
+    resultado.forEach((documento) => {
+      produtos.push({
+        id: documento.id,
+        ...documento.data()
+      });
+    });
+
+    preencherProdutos(upsellProduto, produtos, "upsell");
+    preencherProdutos(bumpProduto, produtos, "bump");
+
+  } catch (erro) {
+    console.error("Erro ao carregar produtos:", erro);
+
+    upsellProduto.innerHTML =
+      '<option value="">Erro ao carregar produtos</option>';
+
+    bumpProduto.innerHTML =
+      '<option value="">Erro ao carregar produtos</option>';
+
+    document.getElementById("ajudaUpsell").textContent =
+      "Não foi possível carregar os produtos.";
+
+    document.getElementById("ajudaBump").textContent =
+      "Não foi possível carregar os produtos.";
+  }
+}
+
+// PREENCHER LISTAS
+
+function preencherProdutos(select, produtos, tipo) {
+  select.innerHTML = "";
+
+  const inicial = document.createElement("option");
+
+  inicial.value = "";
+  inicial.textContent = produtos.length
+    ? "Selecionar produto"
+    : "Ainda não tem produtos publicados";
+
+  select.appendChild(inicial);
+
+  const ajuda = document.getElementById(
+    tipo === "upsell" ? "ajudaUpsell" : "ajudaBump"
+  );
+
+  if (!produtos.length) {
+    select.disabled = true;
+
+    ajuda.textContent =
+      "Depois de publicar outros produtos, poderá selecioná-los aqui.";
+
+    return;
+  }
+
+  select.disabled = false;
+
+  produtos.forEach((produto) => {
+    const opcao = document.createElement("option");
+
+    opcao.value = produto.id;
+
+    const preco = Number(produto.preco || 0)
+      .toLocaleString("pt-MZ");
+
+    opcao.textContent =
+      produto.nome + " — " + preco + " MT";
+
+    select.appendChild(opcao);
+  });
+
+  ajuda.textContent =
+    "Escolha um dos seus produtos publicados.";
+}
+
+// AUTENTICAÇÃO
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    utilizadorAtual = null;
+    window.location.href = "entrar.html";
+    return;
+  }
+
+  utilizadorAtual = user;
+
+  await carregarProdutos(user.uid);
+});
+
+// ENVIAR FICHEIRO PARA O MEGA
+
+async function enviarParaMega(arquivo, tipo) {
+  const token = await utilizadorAtual.getIdToken();
+
+  const dados = new FormData();
+
+  dados.append("file", arquivo);
+  dados.append("tipo", tipo);
+
+  const resposta = await fetch(
+    `${SERVIDOR_MEGA}/upload`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
+      body: dados
+    }
+  );
+
+  let resultado;
+
+  try {
+    resultado = await resposta.json();
+  } catch {
+    throw new Error(
+      "O servidor de armazenamento não respondeu corretamente."
+    );
+  }
+
+  if (!resposta.ok || !resultado.sucesso) {
+    throw new Error(
+      resultado.erro || "Não foi possível enviar o ficheiro."
+    );
+  }
+
+  return resultado;
+}
+
+// MENSAGENS
+
+function mostrarMensagem(texto, erro = false) {
+  mensagem.textContent = texto;
+  mensagem.style.display = "block";
+
+  mensagem.style.background = erro
+    ? "#351b20"
+    : "#142333";
+
+  mensagem.style.color = erro
+    ? "#ffb8b8"
+    : "#d7e1ea";
+
+  mensagem.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+}
+
+// PUBLICAR PRODUTO
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!utilizadorAtual) {
+    alert("Inicie sessão novamente.");
+    return;
+  }
+
+  const nome = document.getElementById("nome").value.trim();
+  const descricao = document.getElementById("descricao").value.trim();
+  const categoria = document.getElementById("categoria").value;
+  const preco = Number(document.getElementById("preco").value);
+
+  const imagemSelecionada = imagem.files[0];
+  const ficheiroSelecionado = ficheiro.files[0];
+
+  if (!nome || !descricao || !categoria || !Number.isFinite(preco) || preco <= 0) {
+    alert("Preencha corretamente todas as informações do produto.");
+    return;
+  }
+
+  if (!ficheiroValido(imagemSelecionada, "a imagem")) return;
+  if (!ficheiroValido(ficheiroSelecionado, "o ficheiro digital")) return;
+
+  if (upsellAtivo.checked && !upsellProduto.value) {
+    alert("Selecione o produto de Upsell.");
+    return;
+  }
+
+  if (bumpAtivo.checked && !bumpProduto.value) {
+    alert("Selecione o produto de Order Bump.");
+    return;
+  }
+
+  let valorComissao = null;
+
+  if (afiliacaoAtiva.checked) {
+    valorComissao = Number(comissao.value);
+
+    if (
+      !comissao.value ||
+      !Number.isFinite(valorComissao) ||
+      valorComissao < 1 ||
+      valorComissao > 90
+    ) {
+      alert("Defina uma comissão entre 1% e 90%.");
+      return;
+    }
+  }
+
+  botaoPublicar.disabled = true;
+  botaoPublicar.textContent = "A publicar produto...";
+
+  try {
+    mostrarMensagem("A enviar a imagem para o armazenamento...");
+
+    const resultadoImagem = await enviarParaMega(
+      imagemSelecionada,
+      "imagem"
+    );
+
+    if (!resultadoImagem.imagemURL) {
+      throw new Error("Não foi possível obter o endereço da imagem.");
+    }
+
+    mostrarMensagem("Imagem enviada. A enviar o ficheiro digital...");
+
+    const resultadoFicheiro = await enviarParaMega(
+      ficheiroSelecionado,
+      "ficheiro"
+    );
+
+    mostrarMensagem("Ficheiros enviados. A guardar o produto...");
+
+    const dadosProduto = {
+      nome,
+      descricao,
+      categoria,
+      preco,
+
+      imagemURL: resultadoImagem.imagemURL,
+      imagemNome: resultadoImagem.nome,
+
+      ficheiroNome: resultadoFicheiro.nome,
+
+      vendedorId: utilizadorAtual.uid,
+      vendedorEmail: utilizadorAtual.email || "",
+
+      estado: "pendente",
+
+      upsellAtivo: upsellAtivo.checked,
+      upsellProdutoId: upsellAtivo.checked
+        ? upsellProduto.value
+        : null,
+
+      bumpAtivo: bumpAtivo.checked,
+      bumpProdutoId: bumpAtivo.checked
+        ? bumpProduto.value
+        : null,
+
+      afiliacaoAtiva: afiliacaoAtiva.checked,
+      comissao: afiliacaoAtiva.checked
+        ? valorComissao
+        : 0,
+
+      criadoEm: serverTimestamp()
+    };
+
+    const documento = await addDoc(
+      collection(db, "produtos"),
+      dadosProduto
+    );
+
+    mostrarMensagem(
+      "Produto registado com sucesso! Está pendente da ativação da venda. Código: " +
+      documento.id
+    );
+
+    form.reset();
+
+    preview.removeAttribute("src");
+    preview.style.display = "none";
+
+    imagemNome.textContent = "";
+    imagemNome.style.display = "none";
+
+    ficheiroNome.textContent = "";
+    ficheiroNome.style.display = "none";
+
+    document.querySelectorAll(".configuracao").forEach((elemento) => {
+      elemento.classList.remove("aberta");
+    });
+
+    comissao.required = false;
+
+    await carregarProdutos(utilizadorAtual.uid);
+
+    botaoPublicar.disabled = false;
+    botaoPublicar.textContent = "Publicar produto";
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
+  } catch (erro) {
+    console.error("Erro ao publicar produto:", erro);
+
+    mostrarMensagem(
+      erro.message || "Não foi possível publicar o produto.",
+      true
+    );
+
+    botaoPublicar.disabled = false;
+    botaoPublicar.textContent = "Publicar produto";
+  }
+});
+
+</script>
+
+</body>
+</html>
+
