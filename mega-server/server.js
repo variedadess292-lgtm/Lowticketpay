@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import multer from "multer";
@@ -9,12 +10,43 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 const LIMITE = 15 * 1024 * 1024;
 
+const ORIGEM_PERMITIDA = (
+  process.env.KLIKPAY_ORIGIN || "https://klikpay.vercel.app"
+).replace(/\/+$/, "");
+
+// REGISTO DOS PEDIDOS
+app.use((req, res, next) => {
+  console.log(
+    `[PEDIDO] ${req.method} ${req.path} | Origem: ${req.headers.origin || "Não indicada"}`
+  );
+  next();
+});
+
+// CONFIGURAÇÃO CORS
 app.use(cors({
-  origin: process.env.KLIKPAY_ORIGIN || "https://klikpay.vercel.app"
+  origin: (origin, callback) => {
+    if (!origin || origin === ORIGEM_PERMITIDA) {
+      return callback(null, true);
+    }
+
+    console.log("Origem bloqueada pelo CORS:", origin);
+    return callback(new Error("Origem não autorizada."));
+  },
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
+  maxAge: 86400
 }));
 
+// FIREBASE
 function iniciarFirebase() {
-  if (admin.apps.length) return admin.app();
+  if (admin.apps.length) {
+    return admin.app();
+  }
+
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    throw new Error("Credenciais Firebase não configuradas.");
+  }
 
   const credenciais = JSON.parse(
     process.env.FIREBASE_SERVICE_ACCOUNT
@@ -25,6 +57,7 @@ function iniciarFirebase() {
   });
 }
 
+// MEGA
 let megaPromise;
 
 async function iniciarMega() {
@@ -42,6 +75,7 @@ async function iniciarMega() {
   return megaPromise;
 }
 
+// UPLOAD
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -56,6 +90,7 @@ async function verificarAutenticacao(req, res, next) {
 
     if (!autorizacao?.startsWith("Bearer ")) {
       return res.status(401).json({
+        sucesso: false,
         erro: "Autenticação necessária."
       });
     }
@@ -71,7 +106,10 @@ async function verificarAutenticacao(req, res, next) {
     next();
 
   } catch (erro) {
+    console.error("Erro de autenticação:", erro.message);
+
     return res.status(401).json({
+      sucesso: false,
       erro: "Sessão inválida. Inicie sessão novamente."
     });
   }
@@ -85,15 +123,18 @@ app.get("/", (req, res) => {
   });
 });
 
-// UPLOAD DE IMAGENS E FICHEIROS
+// ENVIO DE IMAGENS E FICHEIROS
 app.post(
   "/upload",
   verificarAutenticacao,
   upload.single("file"),
   async (req, res) => {
     try {
+      console.log("Upload recebido:", req.body.tipo);
+
       if (!req.file) {
         return res.status(400).json({
+          sucesso: false,
           erro: "Nenhum ficheiro recebido."
         });
       }
@@ -102,6 +143,7 @@ app.post(
 
       if (!["imagem", "ficheiro"].includes(tipo)) {
         return res.status(400).json({
+          sucesso: false,
           erro: "Tipo de ficheiro inválido."
         });
       }
@@ -111,9 +153,12 @@ app.post(
         !req.file.mimetype.startsWith("image/")
       ) {
         return res.status(400).json({
+          sucesso: false,
           erro: "Selecione uma imagem válida."
         });
       }
+
+      console.log("A ligar ao MEGA...");
 
       const storage = await iniciarMega();
 
@@ -124,9 +169,9 @@ app.post(
       const pasta = storage.navigate(caminho);
 
       if (!pasta || !pasta.directory) {
-        return res.status(500).json({
-          erro: "Pasta de armazenamento não encontrada no MEGA."
-        });
+        throw new Error(
+          "Pasta de armazenamento não encontrada no MEGA."
+        );
       }
 
       const nomeSeguro = req.file.originalname
@@ -136,6 +181,8 @@ app.post(
       const nomeFinal =
         `${req.utilizador.uid}_${Date.now()}_${nomeSeguro}`;
 
+      console.log("A enviar ficheiro para o MEGA:", nomeFinal);
+
       const ficheiroEnviado = await pasta.upload({
         name: nomeFinal,
         size: req.file.size
@@ -143,11 +190,11 @@ app.post(
 
       let imagemURL = null;
 
-      // Apenas as imagens recebem um link público de visualização.
-      // Os ficheiros digitais permanecem privados.
       if (tipo === "imagem") {
         imagemURL = await ficheiroEnviado.link();
       }
+
+      console.log("Upload concluído:", nomeFinal);
 
       return res.status(200).json({
         sucesso: true,
@@ -158,30 +205,42 @@ app.post(
       });
 
     } catch (erro) {
-      console.error("Erro no upload:", erro.message);
+      console.error("ERRO NO UPLOAD:", erro);
 
       return res.status(500).json({
-        erro: "Não foi possível enviar o ficheiro para o armazenamento."
+        sucesso: false,
+        erro: erro.message || "Não foi possível enviar o ficheiro para o MEGA."
       });
     }
   }
 );
 
-// ERROS DE UPLOAD
+// TRATAMENTO DE ERROS
 app.use((erro, req, res, next) => {
+  console.error("ERRO DO SERVIDOR:", erro.message);
+
   if (erro instanceof multer.MulterError) {
     return res.status(413).json({
+      sucesso: false,
       erro: "O ficheiro ultrapassa o limite de 15 MB."
     });
   }
 
-  console.error("Erro interno:", erro.message);
+  if (erro.message === "Origem não autorizada.") {
+    return res.status(403).json({
+      sucesso: false,
+      erro: "Origem não autorizada."
+    });
+  }
 
   return res.status(500).json({
+    sucesso: false,
     erro: "Erro interno do servidor."
   });
 });
 
+// INICIAR SERVIDOR
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Servidor KlikPay ativo na porta ${PORT}`);
+  console.log("Origem permitida:", ORIGEM_PERMITIDA);
 });
