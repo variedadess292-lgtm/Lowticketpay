@@ -14,16 +14,23 @@ const ORIGEM_PERMITIDA = (
   process.env.KLIKPAY_ORIGIN || "https://klikpay.vercel.app"
 ).replace(/\/+$/, "");
 
-// REGISTO DOS PEDIDOS
+// REGISTO DOS PEDIDOS E RESPOSTAS
 app.use((req, res, next) => {
   console.log(
     `[PEDIDO] ${req.method} ${req.path} | Origem: ${req.headers.origin || "Não indicada"}`
   );
+
+  res.on("finish", () => {
+    console.log(
+      `[RESPOSTA] ${req.method} ${req.path} | Estado: ${res.statusCode}`
+    );
+  });
+
   next();
 });
 
 // CONFIGURAÇÃO CORS
-app.use(cors({
+const corsOptions = {
   origin: (origin, callback) => {
     if (!origin || origin === ORIGEM_PERMITIDA) {
       return callback(null, true);
@@ -35,8 +42,16 @@ app.use(cors({
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   optionsSuccessStatus: 204,
+  preflightContinue: true,
   maxAge: 86400
-}));
+};
+
+app.use(cors(corsOptions));
+
+// RESPOSTA EXPLÍCITA AO PREFLIGHT
+app.options("/upload", (req, res) => {
+  return res.sendStatus(204);
+});
 
 // FIREBASE
 function iniciarFirebase() {
@@ -209,7 +224,8 @@ app.post(
 
       return res.status(500).json({
         sucesso: false,
-        erro: erro.message || "Não foi possível enviar o ficheiro para o MEGA."
+        erro: erro.message ||
+          "Não foi possível enviar o ficheiro para o MEGA."
       });
     }
   }
