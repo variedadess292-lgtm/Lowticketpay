@@ -1,1 +1,18 @@
 
+{
+  "name": "klikpay-mega-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2",
+    "megajs": "1.3.10",
+    "cors": "^2.8.5",
+    "multer": "^2.0.2"
+  }
+}
+
