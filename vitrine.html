@@ -1,0 +1,570 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030a12">
+
+  <title>Vitrine | KlikPay</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #030a12;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #071421;
+      border-bottom: 1px solid #172b3d;
+      padding: 17px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 25px;
+      font-weight: bold;
+      color: #19d6a0;
+    }
+
+    .logo span {
+      color: #fff;
+    }
+
+    header a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .hero {
+      padding: 45px 20px 30px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 span {
+      color: #19d6a0;
+    }
+
+    .hero p {
+      color: #a9bac8;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .filtros {
+      max-width: 1050px;
+      margin: 10px auto 30px;
+      padding: 0 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    input, select {
+      flex: 1;
+      min-width: 150px;
+      padding: 14px;
+      border: 1px solid #263c50;
+      border-radius: 9px;
+      background: #0b1b2a;
+      color: white;
+      outline: none;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus {
+      border-color: #19d6a0;
+    }
+
+    .container {
+      max-width: 1150px;
+      padding: 0 18px 50px;
+      margin: auto;
+    }
+
+    .titulo-secao {
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+
+    .produtos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 20px;
+    }
+
+    .produto {
+      background: #0b1b2a;
+      border: 1px solid #1a3044;
+      border-radius: 13px;
+      overflow: hidden;
+      transition: .2s;
+    }
+
+    .produto:hover {
+      transform: translateY(-3px);
+      border-color: #19d6a0;
+    }
+
+    .produto img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      background: #132536;
+      display: block;
+    }
+
+    .sem-imagem {
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #132536;
+      color: #8195a8;
+      font-size: 14px;
+    }
+
+    .produto-info {
+      padding: 16px;
+    }
+
+    .categoria {
+      color: #19d6a0;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+
+    .produto h3 {
+      font-size: 17px;
+      margin: 9px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .descricao {
+      color: #a9bac8;
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 39px;
+      overflow-wrap: anywhere;
+    }
+
+    .preco {
+      color: #19d6a0;
+      font-size: 21px;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+
+    .botoes {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .comprar {
+      background: #19d6a0;
+      color: #03120e;
+    }
+
+    .afiliar {
+      background: transparent;
+      border: 1px solid #19d6a0;
+      color: #19d6a0;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .mensagem {
+      text-align: center;
+      padding: 35px 15px;
+      color: #a9bac8;
+      grid-column: 1 / -1;
+      line-height: 1.6;
+    }
+
+    .rodape {
+      border-top: 1px solid #172b3d;
+      text-align: center;
+      padding: 25px;
+      color: #8195a8;
+      font-size: 12px;
+    }
+
+    @media (max-width: 500px) {
+      .hero h1 {
+        font-size: 26px;
+      }
+
+      .produtos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+      }
+
+      .produto img, .sem-imagem {
+        height: 135px;
+      }
+
+      .produto-info {
+        padding: 11px;
+      }
+
+      .produto h3 {
+        font-size: 14px;
+      }
+
+      .descricao {
+        font-size: 12px;
+      }
+
+      .preco {
+        font-size: 17px;
+      }
+
+      button {
+        padding: 11px 7px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Klik<span>Pay</span></div>
+  <a href="index.html">Página inicial</a>
+</header>
+
+<section class="hero">
+  <h1>Descubra a nossa <span>vitrine</span></h1>
+  <p>Encontre produtos digitais e comece a ganhar comissões como afiliado.</p>
+</section>
+
+<section class="filtros">
+  <input
+    type="search"
+    id="pesquisa"
+    placeholder="Pesquisar produtos..."
+  >
+
+  <select id="categoriaFiltro">
+    <option value="">Todas as categorias</option>
+  </select>
+</section>
+
+<main class="container">
+  <h2 class="titulo-secao">Produtos disponíveis</h2>
+
+  <div class="produtos" id="listaProdutos">
+    <div class="mensagem">A carregar produtos...</div>
+  </div>
+</main>
+
+<footer class="rodape">
+  © 2026 KlikPay. Todos os direitos reservados.
+</footer>
+
+<script type="module">
+  import { auth, db } from "./firebase.js";
+
+  import {
+    collection,
+    query,
+    where,
+    getDocs,
+    addDoc,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  import {
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+  const listaProdutos = document.getElementById("listaProdutos");
+  const pesquisa = document.getElementById("pesquisa");
+  const categoriaFiltro = document.getElementById("categoriaFiltro");
+
+  let produtos = [];
+  let utilizadorAtual = null;
+
+  function escapar(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, letra => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[letra]);
+  }
+
+  function formatarPreco(valor) {
+    return Number(valor || 0).toLocaleString("pt-MZ") + " MT";
+  }
+
+  async function carregarProdutos() {
+    try {
+      const consulta = query(
+        collection(db, "produtos"),
+        where("estado", "==", "ativo")
+      );
+
+      const resultado = await getDocs(consulta);
+
+      produtos = resultado.docs.map(documento => ({
+        id: documento.id,
+        ...documento.data()
+      }));
+
+      carregarCategorias();
+      mostrarProdutos();
+
+    } catch (erro) {
+      console.error("Erro ao carregar produtos:", erro);
+
+      listaProdutos.innerHTML = `
+        <div class="mensagem">
+          Não foi possível carregar os produtos.
+        </div>
+      `;
+    }
+  }
+
+  function carregarCategorias() {
+    const categorias = [
+      ...new Set(
+        produtos
+          .map(p => p.categoria)
+          .filter(Boolean)
+      )
+    ];
+
+    categoriaFiltro.innerHTML =
+      '<option value="">Todas as categorias</option>';
+
+    categorias.sort().forEach(categoria => {
+      const opcao = document.createElement("option");
+      opcao.value = categoria;
+      opcao.textContent = categoria;
+      categoriaFiltro.appendChild(opcao);
+    });
+  }
+
+  function mostrarProdutos() {
+    const termo = pesquisa.value.trim().toLowerCase();
+    const categoria = categoriaFiltro.value;
+
+    const filtrados = produtos.filter(produto => {
+      const correspondePesquisa =
+        (produto.nome || "").toLowerCase().includes(termo) ||
+        (produto.descricao || "").toLowerCase().includes(termo);
+
+      const correspondeCategoria =
+        !categoria || produto.categoria === categoria;
+
+      return correspondePesquisa && correspondeCategoria;
+    });
+
+    if (!filtrados.length) {
+      listaProdutos.innerHTML = `
+        <div class="mensagem">
+          Nenhum produto encontrado.
+        </div>
+      `;
+      return;
+    }
+
+    listaProdutos.innerHTML = filtrados.map(produto => {
+      const imagem = produto.imagemURL
+        ? `
+          <img
+            src="${escapar(produto.imagemURL)}"
+            alt="${escapar(produto.nome)}"
+            loading="lazy"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+          >
+          <div class="sem-imagem" style="display:none">
+            Imagem indisponível
+          </div>
+        `
+        : `<div class="sem-imagem">Sem imagem</div>`;
+
+      const afiliacao = produto.afiliacaoAtiva === true
+        ? `
+          <button
+            class="afiliar"
+            data-acao="afiliar"
+            data-id="${escapar(produto.id)}"
+          >
+            Ser afiliado
+          </button>
+        `
+        : "";
+
+      return `
+        <article class="produto">
+          ${imagem}
+
+          <div class="produto-info">
+            <div class="categoria">
+              ${escapar(produto.categoria || "Digital")}
+            </div>
+
+            <h3>${escapar(produto.nome)}</h3>
+
+            <p class="descricao">
+              ${escapar(produto.descricao || "Produto digital")}
+            </p>
+
+            <div class="preco">
+              ${formatarPreco(produto.preco)}
+            </div>
+
+            <div class="botoes">
+              <button
+                class="comprar"
+                data-acao="comprar"
+                data-id="${escapar(produto.id)}"
+              >
+                Comprar
+              </button>
+
+              ${afiliacao}
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  async function solicitarAfiliacao(produto) {
+    if (!utilizadorAtual) {
+      alert("Inicie sessão para se tornar afiliado.");
+      window.location.href = "entrar.html";
+      return;
+    }
+
+    if (utilizadorAtual.uid === produto.vendedorId) {
+      alert("Não pode ser afiliado do seu próprio produto.");
+      return;
+    }
+
+    if (produto.afiliacaoAtiva !== true) {
+      alert("A afiliação não está disponível para este produto.");
+      return;
+    }
+
+    try {
+      const botao = document.querySelector(
+        `[data-acao="afiliar"][data-id="${produto.id}"]`
+      );
+
+      if (botao) {
+        botao.disabled = true;
+        botao.textContent = "A enviar...";
+      }
+
+      const afiliacoes = query(
+        collection(db, "afiliacoes"),
+        where("produtoId", "==", produto.id),
+        where("afiliadoId", "==", utilizadorAtual.uid)
+      );
+
+      const existentes = await getDocs(afiliacoes);
+
+      if (!existentes.empty) {
+        alert("Já existe um pedido de afiliação para este produto.");
+        return;
+      }
+
+      await addDoc(collection(db, "afiliacoes"), {
+        produtoId: produto.id,
+        produtoNome: produto.nome,
+        vendedorId: produto.vendedorId,
+        afiliadoId: utilizadorAtual.uid,
+        comissao: Number(produto.comissao || 0),
+        estado: "pendente",
+        criadoEm: serverTimestamp()
+      });
+
+      alert("Pedido de afiliação enviado com sucesso!");
+
+    } catch (erro) {
+      console.error("Erro na afiliação:", erro);
+      alert("Não foi possível enviar o pedido de afiliação.");
+    } finally {
+      const botao = document.querySelector(
+        `[data-acao="afiliar"][data-id="${produto.id}"]`
+      );
+
+      if (botao) {
+        botao.disabled = false;
+        botao.textContent = "Ser afiliado";
+      }
+    }
+  }
+
+  listaProdutos.addEventListener("click", async evento => {
+    const botao = evento.target.closest("button[data-acao]");
+
+    if (!botao) return;
+
+    const produto = produtos.find(
+      p => p.id === botao.dataset.id
+    );
+
+    if (!produto) return;
+
+    if (botao.dataset.acao === "comprar") {
+      window.location.href =
+        "checkout.html?produto=" + encodeURIComponent(produto.id);
+    }
+
+    if (botao.dataset.acao === "afiliar") {
+      await solicitarAfiliacao(produto);
+    }
+  });
+
+  pesquisa.addEventListener("input", mostrarProdutos);
+  categoriaFiltro.addEventListener("change", mostrarProdutos);
+
+  onAuthStateChanged(auth, utilizador => {
+    utilizadorAtual = utilizador;
+  });
+
+  carregarProdutos();
+</script>
+
+</body>
+</html>
