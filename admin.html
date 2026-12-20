@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -12,521 +11,827 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    :root {
-      --bg: #030a12;
-      --panel: #0b1420;
-      --panel2: #101d2b;
-      --border: #263746;
-      --accent: #c0c0c0;
-      --text: #fff;
-      --muted: #91a0ae;
-      --green: #20c997;
-      --red: #ef6262;
-      --blue: #5a9cff;
-      --gold: #e6b85c;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #030a12;
+      color: #e8edf4;
       min-height: 100vh;
     }
 
-    button {
-      font-family: inherit;
-      cursor: pointer;
-    }
-
-    .layout {
-      display: flex;
-      min-height: 100vh;
-    }
+    button { font-family: inherit; cursor: pointer; }
 
     .sidebar {
       width: 245px;
-      background: #07111d;
-      border-right: 1px solid var(--border);
-      padding: 25px 15px;
       position: fixed;
       inset: 0 auto 0 0;
-      z-index: 10;
-      overflow-y: auto;
-      transition: .25s;
+      background: #07111d;
+      border-right: 1px solid #172536;
+      padding: 25px 17px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
     }
 
     .logo {
-      font-size: 25px;
+      font-size: 23px;
       font-weight: 800;
-      color: var(--accent);
-      padding: 0 12px;
-      margin-bottom: 35px;
-      letter-spacing: -1px;
+      color: #fff;
+      padding: 5px 12px 32px;
+      letter-spacing: -.8px;
     }
 
-    .logo span {
-      color: white;
-    }
+    .logo span { color: #5da9ff; }
 
     .admin-label {
-      color: var(--muted);
+      color: #64748b;
       font-size: 10px;
       font-weight: 800;
-      letter-spacing: 1.3px;
+      letter-spacing: 1.5px;
       padding: 0 12px;
-      margin-bottom: 13px;
+      margin-bottom: 12px;
     }
 
-    .menu {
+    .nav {
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
 
-    .menu button {
+    .nav button {
       border: 0;
       background: transparent;
-      color: var(--muted);
+      color: #91a1b5;
       text-align: left;
       padding: 13px 12px;
-      border-radius: 8px;
-      font-size: 12px;
+      border-radius: 9px;
+      font-size: 13px;
       font-weight: 600;
       transition: .2s;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: #12243a;
+      color: #fff;
+    }
+
+    .nav button.active { box-shadow: inset 3px 0 #5da9ff; }
+
+    .sidebar-bottom { margin-top: auto; }
+
+    .admin-account {
+      border-top: 1px solid #172536;
+      padding: 17px 9px;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-account strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .admin-account small {
+      color: #718096;
+      font-size: 10px;
+    }
+
+    .logout {
       width: 100%;
-    }
-
-    .menu button:hover,
-    .menu button.active {
-      background: #172331;
-      color: white;
-    }
-
-    .menu button.active {
-      border-left: 3px solid var(--accent);
-    }
-
-    .menu .sair {
-      color: var(--red);
-      margin-top: 25px;
+      border: 1px solid #26384c;
+      background: transparent;
+      color: #ff7777;
+      padding: 12px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 12px;
     }
 
     .main {
-      width: calc(100% - 245px);
       margin-left: 245px;
+      padding: 32px;
       min-height: 100vh;
     }
 
     .topbar {
-      height: 72px;
-      background: #07111d;
-      border-bottom: 1px solid var(--border);
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 0 30px;
-    }
-
-    .topbar h2 {
-      font-size: 16px;
-    }
-
-    .admin-account {
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .content {
-      padding: 30px;
-      max-width: 1400px;
-      margin: auto;
-    }
-
-    .welcome {
-      margin-bottom: 27px;
-    }
-
-    .welcome h1 {
-      font-size: 23px;
-      margin-bottom: 7px;
-    }
-
-    .welcome p {
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      justify-content: space-between;
       gap: 15px;
-      margin-bottom: 28px;
+      margin-bottom: 32px;
     }
 
-    .stat {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 19px;
-    }
+    .topbar h1 { font-size: 24px; font-weight: 800; }
+    .topbar p { color: #718096; font-size: 12px; margin-top: 6px; }
 
-    .stat-label {
-      color: var(--muted);
-      font-size: 11px;
-      margin-bottom: 13px;
-    }
-
-    .stat-value {
-      font-size: 23px;
+    .admin-tag {
+      color: #70b7ff;
+      background: #10243a;
+      border: 1px solid #23466a;
+      border-radius: 30px;
+      padding: 9px 13px;
+      font-size: 10px;
       font-weight: 800;
-    }
-
-    .stat-note {
-      color: var(--muted);
-      font-size: 10px;
-      margin-top: 7px;
-    }
-
-    .stat:nth-child(1) .stat-value { color: var(--blue); }
-    .stat:nth-child(2) .stat-value { color: var(--gold); }
-    .stat:nth-child(3) .stat-value { color: var(--green); }
-    .stat:nth-child(4) .stat-value { color: var(--red); }
-
-    .section {
-      display: none;
-    }
-
-    .section.active {
-      display: block;
-    }
-
-    .section-title {
-      font-size: 17px;
-      margin-bottom: 17px;
-    }
-
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 20px;
-      margin-bottom: 18px;
-    }
-
-    .panel h3 {
-      font-size: 13px;
-      margin-bottom: 10px;
-    }
-
-    .panel p {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.8;
-    }
-
-    .status {
-      display: inline-block;
-      padding: 6px 9px;
-      border-radius: 5px;
-      background: #172331;
-      color: var(--accent);
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    .empty {
-      padding: 35px 15px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.8;
     }
 
     .mobile-menu {
       display: none;
-      border: 1px solid var(--border);
-      background: var(--panel);
+      border: 1px solid #26384c;
+      background: #0b1928;
       color: white;
-      padding: 8px 11px;
-      border-radius: 7px;
+      padding: 9px 12px;
+      border-radius: 8px;
       font-size: 18px;
     }
 
-    .aviso {
-      border: 1px solid #66512a;
-      background: #211b10;
-      color: #e6c98d;
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .section-heading h2 { font-size: 18px; }
+    .section-heading p { color: #718096; font-size: 11px; margin-top: 6px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .stat {
+      background: #0a1725;
+      border: 1px solid #192b3e;
+      border-radius: 13px;
+      padding: 20px;
+    }
+
+    .stat small { color: #8292a6; font-size: 11px; }
+    .stat strong { display: block; font-size: 27px; margin-top: 12px; }
+
+    .panel {
+      background: #0a1725;
+      border: 1px solid #192b3e;
+      border-radius: 13px;
+      padding: 20px;
+    }
+
+    .panel h3 { font-size: 14px; margin-bottom: 8px; }
+    .muted { color: #8292a6; font-size: 12px; line-height: 1.7; }
+
+    .primary-btn {
+      border: 0;
+      border-radius: 8px;
+      background: #2479d4;
+      color: white;
+      padding: 11px 15px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .primary-btn:disabled,
+    .approve:disabled,
+    .reject:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .products-list {
+      display: grid;
+      gap: 15px;
+    }
+
+    .product-card {
+      display: grid;
+      grid-template-columns: 145px minmax(0, 1fr);
+      gap: 18px;
+      background: #0a1725;
+      border: 1px solid #1b3045;
+      border-radius: 13px;
+      padding: 15px;
+    }
+
+    .product-image {
+      width: 145px;
+      height: 145px;
+      object-fit: cover;
       border-radius: 9px;
-      padding: 14px;
+      background: #101f30;
+      color: #8292a6;
+      font-size: 10px;
+    }
+
+    .product-info { min-width: 0; }
+
+    .product-info h3 {
+      font-size: 16px;
+      margin: 3px 0 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .product-category {
+      display: inline-block;
+      background: #142940;
+      color: #82bdff;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 10px;
+      margin-bottom: 9px;
+    }
+
+    .product-description {
+      color: #9aabc0;
       font-size: 11px;
       line-height: 1.7;
-      margin-bottom: 20px;
+      margin: 7px 0;
+      overflow-wrap: anywhere;
     }
 
-    @media (max-width: 950px) {
-      .stats {
-        grid-template-columns: repeat(2, 1fr);
-      }
+    .product-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      color: #8292a6;
+      font-size: 10px;
+      margin-top: 10px;
     }
 
-    @media (max-width: 650px) {
+    .product-price {
+      color: #66d9a0;
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    .product-actions {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+
+    .approve, .reject {
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 14px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .approve { background: #123d32; color: #70e0ad; }
+    .reject { background: #431f28; color: #ff929c; }
+
+    .empty-state {
+      padding: 45px 20px;
+      text-align: center;
+      background: #0a1725;
+      border: 1px dashed #26384c;
+      border-radius: 13px;
+    }
+
+    .empty-state strong { display: block; margin-bottom: 8px; }
+    .empty-state p { color: #8292a6; font-size: 11px; line-height: 1.7; }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 11px;
+      margin-bottom: 15px;
+      display: none;
+      line-height: 1.6;
+    }
+
+    .notice.error { display: block; background: #351c24; color: #ff9ba5; }
+    .notice.success { display: block; background: #12352b; color: #83e4b5; }
+
+    .loading {
+      color: #8292a6;
+      font-size: 12px;
+      padding: 25px 0;
+    }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0009;
+      z-index: 15;
+    }
+
+    @media (max-width: 850px) {
       .sidebar {
         transform: translateX(-100%);
+        transition: transform .25s;
       }
 
-      .sidebar.open {
-        transform: translateX(0);
-      }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.show { display: block; }
 
       .main {
-        width: 100%;
         margin-left: 0;
+        padding: 22px 16px;
       }
 
-      .topbar {
-        padding: 0 15px;
-      }
+      .mobile-menu { display: block; }
+      .topbar { justify-content: flex-start; }
+      .topbar-content { flex: 1; }
+      .admin-tag { display: none; }
+    }
 
-      .mobile-menu {
-        display: block;
-      }
-
-      .content {
-        padding: 22px 15px;
-      }
-
-      .admin-account {
-        font-size: 9px;
-      }
-
-      .welcome h1 {
-        font-size: 20px;
-      }
-
-      .stat {
-        padding: 14px;
-      }
-
-      .stat-value {
-        font-size: 19px;
-      }
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { padding: 15px; }
+      .stat strong { font-size: 23px; }
+      .product-card { grid-template-columns: 95px minmax(0, 1fr); gap: 12px; }
+      .product-image { width: 95px; height: 110px; }
+      .product-info h3 { font-size: 13px; }
+      .product-description { font-size: 10px; }
+      .product-meta { display: grid; gap: 6px; }
+      .product-actions { grid-column: 1 / -1; }
+      .product-actions button { flex: 1; }
+      .panel { padding: 16px; }
     }
   </style>
 </head>
 
 <body>
 
-<div class="layout">
+  <div class="overlay" id="overlay"></div>
 
   <aside class="sidebar" id="sidebar">
     <div class="logo">Klik<span>Pay</span></div>
 
     <div class="admin-label">ADMINISTRAÇÃO</div>
 
-    <nav class="menu">
+    <nav class="nav">
       <button class="active" data-section="inicio">▦ &nbsp; Visão geral</button>
       <button data-section="produtos">▣ &nbsp; Produtos</button>
       <button data-section="saques">↗ &nbsp; Saques</button>
       <button data-section="utilizadores">♙ &nbsp; Utilizadores</button>
       <button data-section="afiliados">♧ &nbsp; Afiliados</button>
-      <button data-section="transacoes">▤ &nbsp; Transações</button>
+      <button data-section="transacoes">⇄ &nbsp; Transações</button>
       <button data-section="definicoes">⚙ &nbsp; Definições</button>
-      <button class="sair" id="sair">↪ &nbsp; Sair</button>
     </nav>
+
+    <div class="sidebar-bottom">
+      <div class="admin-account">
+        <strong>Administrador</strong>
+        <small id="adminEmail">A verificar sessão...</small>
+      </div>
+      <button class="logout" id="logoutBtn">Terminar sessão</button>
+    </div>
   </aside>
 
   <main class="main">
-
     <header class="topbar">
-      <div style="display:flex;align-items:center;gap:13px">
-        <button class="mobile-menu" id="abrirMenu">☰</button>
-        <h2 id="tituloPagina">Visão geral</h2>
+      <button class="mobile-menu" id="menuBtn">☰</button>
+      <div class="topbar-content">
+        <h1 id="pageTitle">Visão geral</h1>
+        <p>Painel de controlo da KlikPay</p>
       </div>
-
-      <div class="admin-account">ADMINISTRADOR</div>
+      <span class="admin-tag">PAINEL ADMINISTRATIVO</span>
     </header>
 
-    <div class="content">
+    <div id="notice" class="notice"></div>
 
-      <div class="aviso">
-        Painel administrativo protegido. As operações financeiras e alterações de produtos só serão ativadas após a ligação aos serviços seguros do servidor.
+    <section class="section active" id="inicio">
+      <div class="stats">
+        <div class="stat">
+          <small>Produtos pendentes</small>
+          <strong id="totalPendentes">—</strong>
+        </div>
+        <div class="stat">
+          <small>Estado da administração</small>
+          <strong style="color:#66d9a0;font-size:18px">Ativa</strong>
+        </div>
+        <div class="stat">
+          <small>Plataforma</small>
+          <strong style="color:#70b7ff;font-size:18px">KlikPay</strong>
+        </div>
       </div>
 
-      <section class="section active" id="inicio">
-        <div class="welcome">
-          <h1>Painel administrativo</h1>
-          <p>Bem-vindo à administração da KlikPay.</p>
+      <div class="panel">
+        <h3>Bem-vindo à administração</h3>
+        <p class="muted">
+          Aqui podes acompanhar a plataforma e gerir os produtos enviados
+          pelos vendedores. Acede à secção Produtos para analisar os
+          produtos que aguardam aprovação.
+        </p>
+        <br>
+        <button class="primary-btn" id="goProducts">Analisar produtos</button>
+      </div>
+    </section>
+
+    <section class="section" id="produtos">
+      <div class="section-heading">
+        <div>
+          <h2>Moderação de produtos</h2>
+          <p>Analisa os produtos antes de serem publicados na Vitrine.</p>
         </div>
+        <button class="primary-btn" id="refreshProducts">↻ Atualizar</button>
+      </div>
 
-        <div class="stats">
-          <div class="stat">
-            <div class="stat-label">Produtos pendentes</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Aguardam aprovação</div>
-          </div>
-
-          <div class="stat">
-            <div class="stat-label">Saques pendentes</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Aguardam análise</div>
-          </div>
-
-          <div class="stat">
-            <div class="stat-label">Utilizadores</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Contas registadas</div>
-          </div>
-
-          <div class="stat">
-            <div class="stat-label">Transações</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Registos da plataforma</div>
-          </div>
+      <div class="stats">
+        <div class="stat">
+          <small>Aguardam aprovação</small>
+          <strong id="pendingCount">0</strong>
         </div>
+      </div>
 
-        <div class="panel">
-          <h3>Estado da plataforma</h3>
-          <p>As estatísticas serão apresentadas depois da integração com o Firestore.</p>
-          <br>
-          <span class="status">Aguardando integração</span>
-        </div>
-      </section>
+      <div id="productsList" class="products-list">
+        <div class="loading">A carregar produtos...</div>
+      </div>
+    </section>
 
-      <section class="section" id="produtos">
-        <h2 class="section-title">Gestão de produtos</h2>
-        <div class="panel">
-          <h3>Moderação de produtos</h3>
-          <p>Consultar informações, analisar imagens e aprovar ou rejeitar produtos enviados pelos vendedores.</p>
-          <div class="empty">Aguardando ligação ao Firestore.</div>
-        </div>
-      </section>
+    <section class="section" id="saques">
+      <div class="panel">
+        <h3>Gestão de saques</h3>
+        <p class="muted">A gestão de pedidos de levantamento será ligada nesta secção.</p>
+      </div>
+    </section>
 
-      <section class="section" id="saques">
-        <h2 class="section-title">Gestão de saques</h2>
-        <div class="panel">
-          <h3>Pedidos de levantamento</h3>
-          <p>Consultar pedidos, verificar dados do beneficiário, aprovar, rejeitar e registar pagamentos.</p>
-          <div class="empty">Aguardando integração financeira.</div>
-        </div>
-      </section>
+    <section class="section" id="utilizadores">
+      <div class="panel">
+        <h3>Utilizadores</h3>
+        <p class="muted">A gestão de contas dos utilizadores será ligada nesta secção.</p>
+      </div>
+    </section>
 
-      <section class="section" id="utilizadores">
-        <h2 class="section-title">Gestão de utilizadores</h2>
-        <div class="panel">
-          <h3>Contas da KlikPay</h3>
-          <p>Consultar utilizadores, verificar contas e gerir suspensões e reativações.</p>
-          <div class="empty">Aguardando ligação ao Firestore.</div>
-        </div>
-      </section>
+    <section class="section" id="afiliados">
+      <div class="panel">
+        <h3>Afiliados</h3>
+        <p class="muted">A gestão de afiliados será ligada nesta secção.</p>
+      </div>
+    </section>
 
-      <section class="section" id="afiliados">
-        <h2 class="section-title">Gestão de afiliados</h2>
-        <div class="panel">
-          <h3>Pedidos e comissões</h3>
-          <p>Consultar pedidos de afiliação, acompanhar comissões e gerir ocorrências.</p>
-          <div class="empty">Aguardando ligação ao Firestore.</div>
-        </div>
-      </section>
+    <section class="section" id="transacoes">
+      <div class="panel">
+        <h3>Transações</h3>
+        <p class="muted">O histórico de transações será ligado nesta secção.</p>
+      </div>
+    </section>
 
-      <section class="section" id="transacoes">
-        <h2 class="section-title">Transações</h2>
-        <div class="panel">
-          <h3>Histórico financeiro</h3>
-          <p>Consultar compras, pagamentos, reembolsos e movimentos financeiros.</p>
-          <div class="empty">Aguardando integração de pagamentos.</div>
-        </div>
-      </section>
-
-      <section class="section" id="definicoes">
-        <h2 class="section-title">Definições administrativas</h2>
-        <div class="panel">
-          <h3>Configuração da plataforma</h3>
-          <p>Gestão das permissões administrativas e configurações gerais da KlikPay.</p>
-          <div class="empty">As definições serão disponibilizadas nesta área.</div>
-        </div>
-      </section>
-
-    </div>
+    <section class="section" id="definicoes">
+      <div class="panel">
+        <h3>Definições administrativas</h3>
+        <p class="muted">As definições da plataforma serão disponibilizadas aqui.</p>
+      </div>
+    </section>
   </main>
-</div>
 
-<script type="module">
-  import { auth } from "./firebase.js";
+  <script type="module">
+    import { auth } from "./firebase.js";
+    import {
+      onAuthStateChanged,
+      signOut,
+      getIdTokenResult,
+      getIdToken
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-  import {
-    onAuthStateChanged,
-    signOut,
-    getIdTokenResult
-  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    const API = "/api/admin/produtos";
 
-  const sidebar = document.getElementById("sidebar");
-  const tituloPagina = document.getElementById("tituloPagina");
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+    const productsList = document.getElementById("productsList");
+    const notice = document.getElementById("notice");
 
-  const nomes = {
-    inicio: "Visão geral",
-    produtos: "Gestão de produtos",
-    saques: "Gestão de saques",
-    utilizadores: "Gestão de utilizadores",
-    afiliados: "Gestão de afiliados",
-    transacoes: "Transações",
-    definicoes: "Definições"
-  };
+    let administradorAtual = null;
+    let produtosCarregados = [];
 
-  document.querySelectorAll(".menu button[data-section]").forEach(botao => {
-    botao.addEventListener("click", () => {
-      const secao = botao.dataset.section;
+    function mostrarAviso(mensagem, tipo = "error") {
+      notice.textContent = mensagem;
+      notice.className = "notice " + tipo;
 
-      document.querySelectorAll(".menu button").forEach(item => {
-        item.classList.remove("active");
-      });
-
-      document.querySelectorAll(".section").forEach(item => {
-        item.classList.remove("active");
-      });
-
-      botao.classList.add("active");
-      document.getElementById(secao).classList.add("active");
-
-      tituloPagina.textContent = nomes[secao];
-      sidebar.classList.remove("open");
-    });
-  });
-
-  document.getElementById("abrirMenu").addEventListener("click", () => {
-    sidebar.classList.toggle("open");
-  });
-
-  document.getElementById("sair").addEventListener("click", async () => {
-    await signOut(auth);
-    window.location.href = "entrar.html";
-  });
-
-  onAuthStateChanged(auth, async utilizador => {
-    if (!utilizador) {
-      window.location.href = "entrar.html";
-      return;
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    try {
-      const resultado = await getIdTokenResult(utilizador, true);
+    function limparAviso() {
+      notice.textContent = "";
+      notice.className = "notice";
+    }
 
-      if (resultado.claims.admin !== true) {
-        alert("Não tens autorização para aceder à administração.");
-        window.location.href = "dashboard.html";
+    function mudarSecao(nome) {
+      document.querySelectorAll(".section").forEach(secao => {
+        secao.classList.toggle("active", secao.id === nome);
+      });
+
+      document.querySelectorAll(".nav button").forEach(botao => {
+        botao.classList.toggle("active", botao.dataset.section === nome);
+      });
+
+      const titulos = {
+        inicio: "Visão geral",
+        produtos: "Produtos",
+        saques: "Saques",
+        utilizadores: "Utilizadores",
+        afiliados: "Afiliados",
+        transacoes: "Transações",
+        definicoes: "Definições"
+      };
+
+      document.getElementById("pageTitle").textContent = titulos[nome] || "Administração";
+
+      sidebar.classList.remove("open");
+      overlay.classList.remove("show");
+
+      if (nome === "produtos") {
+        carregarProdutosPendentes();
       }
-    } catch (erro) {
-      console.error("Erro ao verificar administrador:", erro);
+    }
+
+    document.querySelectorAll(".nav button").forEach(botao => {
+      botao.addEventListener("click", () => {
+        mudarSecao(botao.dataset.section);
+      });
+    });
+
+    document.getElementById("goProducts").addEventListener("click", () => {
+      mudarSecao("produtos");
+    });
+
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      sidebar.classList.toggle("open");
+      overlay.classList.toggle("show");
+    });
+
+    overlay.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      overlay.classList.remove("show");
+    });
+
+    async function chamarAPI(dados) {
+      if (!administradorAtual) {
+        throw new Error("Sessão administrativa não encontrada.");
+      }
+
+      const token = await getIdToken(administradorAtual, true);
+
+      const resposta = await fetch(API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(dados)
+      });
+
+      const resultado = await resposta.json();
+
+      if (!resposta.ok || resultado.sucesso !== true) {
+        throw new Error(resultado.erro || "Não foi possível concluir a operação.");
+      }
+
+      return resultado;
+    }
+
+    function criarElemento(tag, classe, texto) {
+      const elemento = document.createElement(tag);
+
+      if (classe) elemento.className = classe;
+      if (texto !== undefined) elemento.textContent = texto;
+
+      return elemento;
+    }
+
+    function formatarData(data) {
+      if (!data) return "Data não disponível";
+
+      const valor = new Date(data);
+
+      if (Number.isNaN(valor.getTime())) return "Data não disponível";
+
+      return valor.toLocaleString("pt-MZ", {
+        dateStyle: "short",
+        timeStyle: "short"
+      });
+    }
+
+    async function carregarImagem(produtoId, imagem) {
+      if (!imagem) {
+        imagem.alt = "Produto sem imagem";
+        return;
+      }
+
+      try {
+        const resultado = await chamarAPI({
+          acao: "imagem",
+          produtoId
+        });
+
+        imagem.src = resultado.imagem;
+      } catch (erro) {
+        imagem.alt = "Não foi possível carregar a imagem";
+      }
+    }
+
+    function criarCartao(produto) {
+      const card = criarElemento("article", "product-card");
+
+      const imagem = criarElemento("img", "product-image");
+      imagem.alt = "Imagem do produto";
+      imagem.loading = "lazy";
+
+      const info = criarElemento("div", "product-info");
+
+      const nome = criarElemento("h3", "", produto.nome || "Produto sem nome");
+      const categoria = criarElemento(
+        "span",
+        "product-category",
+        produto.categoria || "Sem categoria"
+      );
+
+      const descricao = criarElemento(
+        "p",
+        "product-description",
+        produto.descricao || "Sem descrição."
+      );
+
+      const preco = criarElemento(
+        "div",
+        "product-price",
+        Number(produto.preco || 0).toLocaleString("pt-MZ") + " MT"
+      );
+
+      const meta = criarElemento("div", "product-meta");
+
+      meta.append(
+        criarElemento("span", "", "Vendedor: " + (produto.vendedorEmail || "Não informado")),
+        criarElemento("span", "", "Enviado: " + formatarData(produto.criadoEm))
+      );
+
+      if (produto.afiliacaoAtiva) {
+        meta.append(
+          criarElemento("span", "", "Afiliação: " + produto.comissao + "%")
+        );
+      }
+
+      const actions = criarElemento("div", "product-actions");
+
+      const aprovar = criarElemento("button", "approve", "✓ Aprovar e publicar");
+      const rejeitar = criarElemento("button", "reject", "✕ Rejeitar");
+
+      aprovar.type = "button";
+      rejeitar.type = "button";
+
+      aprovar.addEventListener("click", () => {
+        decidirProduto(produto.id, "ativo", aprovar, rejeitar);
+      });
+
+      rejeitar.addEventListener("click", () => {
+        const motivo = window.prompt(
+          "Indica o motivo da rejeição deste produto:"
+        );
+
+        if (motivo === null) return;
+
+        decidirProduto(produto.id, "rejeitado", rejeitar, aprovar, motivo);
+      });
+
+      actions.append(aprovar, rejeitar);
+
+      info.append(nome, categoria, descricao, preco, meta, actions);
+      card.append(imagem, info);
+
+      carregarImagem(produto.id, imagem);
+
+      return card;
+    }
+
+    async function carregarProdutosPendentes() {
+      productsList.replaceChildren(
+        criarElemento("div", "loading", "A carregar produtos pendentes...")
+      );
+
+      try {
+        const resultado = await chamarAPI({ acao: "listar" });
+
+        produtosCarregados = resultado.produtos || [];
+
+        document.getElementById("pendingCount").textContent =
+          produtosCarregados.length;
+
+        document.getElementById("totalPendentes").textContent =
+          produtosCarregados.length;
+
+        productsList.replaceChildren();
+
+        if (produtosCarregados.length === 0) {
+          const vazio = criarElemento("div", "empty-state");
+          vazio.append(
+            criarElemento("strong", "", "Nenhum produto pendente"),
+            criarElemento(
+              "p",
+              "",
+              "Quando um vendedor enviar um produto, ele aparecerá aqui para análise."
+            )
+          );
+
+          productsList.append(vazio);
+          return;
+        }
+
+        produtosCarregados.forEach(produto => {
+          productsList.append(criarCartao(produto));
+        });
+
+      } catch (erro) {
+        productsList.replaceChildren();
+
+        const vazio = criarElemento("div", "empty-state");
+        vazio.append(
+          criarElemento("strong", "", "Não foi possível carregar os produtos"),
+          criarElemento("p", "", erro.message)
+        );
+
+        productsList.append(vazio);
+        mostrarAviso(erro.message);
+      }
+    }
+
+    async function decidirProduto(produtoId, decisao, botao, outroBotao, motivo = "") {
+      const mensagem = decisao === "ativo"
+        ? "Tens a certeza de que queres aprovar e publicar este produto?"
+        : "Tens a certeza de que queres rejeitar este produto?";
+
+      if (!window.confirm(mensagem)) return;
+
+      botao.disabled = true;
+      outroBotao.disabled = true;
+      botao.textContent = "A processar...";
+
+      limparAviso();
+
+      try {
+        const resultado = await chamarAPI({
+          acao: "decidir",
+          produtoId,
+          decisao,
+          motivo
+        });
+
+        mostrarAviso(resultado.mensagem, "success");
+
+        await carregarProdutosPendentes();
+
+      } catch (erro) {
+        mostrarAviso(erro.message);
+
+        botao.disabled = false;
+        outroBotao.disabled = false;
+        botao.textContent = decisao === "ativo"
+          ? "✓ Aprovar e publicar"
+          : "✕ Rejeitar";
+      }
+    }
+
+    document.getElementById("refreshProducts").addEventListener(
+      "click",
+      carregarProdutosPendentes
+    );
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      if (!window.confirm("Queres terminar a sessão administrativa?")) return;
+
       await signOut(auth);
       window.location.href = "entrar.html";
-    }
-  });
-</script>
+    });
 
+    onAuthStateChanged(auth, async utilizador => {
+      if (!utilizador) {
+        window.location.href = "entrar.html";
+        return;
+      }
+
+      try {
+        const resultado = await getIdTokenResult(utilizador, true);
+
+        if (resultado.claims.admin !== true) {
+          window.location.href = "dashboard.html";
+          return;
+        }
+
+        administradorAtual = utilizador;
+
+        document.getElementById("adminEmail").textContent =
+          utilizador.email || "Administrador";
+
+        await carregarProdutosPendentes();
+
+      } catch (erro) {
+        console.error(erro);
+        mostrarAviso("Não foi possível validar a sessão administrativa.");
+      }
+    });
+  </script>
 </body>
 </html>
