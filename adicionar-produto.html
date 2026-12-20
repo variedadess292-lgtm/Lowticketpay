@@ -60,7 +60,11 @@ select:disabled{opacity:.65;cursor:not-allowed}
 .publicar:disabled{opacity:.6;cursor:not-allowed}
 .aviso{color:#aab5c0;background:#101e2b;border:1px solid #293b4c;border-radius:11px;padding:13px;font-size:11px;line-height:1.6;margin-top:15px}
 .mensagem{display:none;padding:14px;margin-top:15px;border-radius:10px;background:#142333;color:#d7e1ea;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
-@media(max-width:520px){.container{padding:22px 15px 45px}.secao{padding:18px}.titulo h1{font-size:21px}}
+@media(max-width:520px){
+.container{padding:22px 15px 45px}
+.secao{padding:18px}
+.titulo h1{font-size:21px}
+}
 </style>
 </head>
 
@@ -485,30 +489,42 @@ async function enviarParaPlaybook(arquivo, tipo) {
     media_type: mediaType
   });
 
+  const enderecoAPI = new URL(
+    "/api/playbook/uploads",
+    window.location.origin
+  );
+
+  enderecoAPI.search = parametros.toString();
+
   let resposta;
 
   try {
-    resposta = await fetch(
-      `/api/playbook/uploads?${parametros.toString()}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": mediaType,
-          Authorization: `Bearer ${token}`
-        },
-        body: arquivo
-      }
-    );
+    resposta = await fetch(enderecoAPI.toString(), {
+      method: "POST",
+      headers: {
+        "Content-Type": mediaType,
+        "Authorization": `Bearer ${token}`
+      },
+      body: arquivo
+    });
 
   } catch (erro) {
-    console.error("Erro de ligação ao Vercel:", erro);
+    console.error("Falha na ligação ao Vercel:", {
+      origem: window.location.origin,
+      endereco: enderecoAPI.toString(),
+      nomeErro: erro.name,
+      mensagemErro: erro.message
+    });
 
     throw new Error(
-      "Não foi possível enviar o ficheiro para o Vercel. Verifica a tua ligação à internet."
+      `Falha de ligação: ${erro.name}. ` +
+      `Origem: ${window.location.origin}. ` +
+      `Mensagem: ${erro.message || "Não foi possível contactar o servidor."}`
     );
   }
 
   const texto = await resposta.text();
+
   let resultado;
 
   try {
@@ -528,8 +544,11 @@ async function enviarParaPlaybook(arquivo, tipo) {
   }
 
   if (!resposta.ok || !resultado.sucesso) {
+    console.error("Erro devolvido pela API:", resultado);
+
     throw new Error(
-      resultado.erro || `Erro no upload (HTTP ${resposta.status}).`
+      resultado.erro ||
+      `Erro no upload (HTTP ${resposta.status}).`
     );
   }
 
@@ -627,8 +646,6 @@ form.addEventListener("submit", async (event) => {
   botaoPublicar.textContent = "A publicar produto...";
 
   try {
-    // ENVIAR IMAGEM PELO VERCEL
-
     mostrarMensagem("A enviar a imagem do produto...");
 
     const resultadoImagem = await enviarParaPlaybook(
@@ -636,16 +653,12 @@ form.addEventListener("submit", async (event) => {
       "imagem"
     );
 
-    // ENVIAR PDF PELO VERCEL
-
     mostrarMensagem("A enviar o PDF do produto...");
 
     const resultadoPDF = await enviarParaPlaybook(
       ficheiroSelecionado,
       "pdf"
     );
-
-    // GUARDAR NO FIRESTORE
 
     mostrarMensagem("A guardar os dados do produto...");
 
@@ -742,5 +755,6 @@ form.addEventListener("submit", async (event) => {
   }
 });
 </script>
+
 </body>
 </html>
