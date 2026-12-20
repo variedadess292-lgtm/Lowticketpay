@@ -131,7 +131,7 @@ select:disabled{opacity:.65;cursor:not-allowed}
 <div class="icone">＋</div>
 <strong>Adicionar imagem</strong>
 <small>Selecione uma imagem. Máximo 4 MB.</small>
-<input type="file" id="imagem" accept="image/*" required>
+<input type="file" id="imagem" accept="image/jpeg,image/png,image/webp,image/gif" required>
 </label>
 
 <img id="preview" class="preview" alt="Pré-visualização">
@@ -152,7 +152,7 @@ select:disabled{opacity:.65;cursor:not-allowed}
 <div id="ficheiroNome" class="ficheiro-nome"></div>
 
 <span class="ajuda">
-O PDF será armazenado no Playbook. A entrega automática será ativada após a integração dos pagamentos e do sistema de entrega segura.
+O PDF será armazenado no MEGA. A entrega automática será ativada após a integração dos pagamentos e do sistema de entrega segura.
 </span>
 </section>
 
@@ -321,8 +321,15 @@ imagem.addEventListener("change", () => {
   const arquivo = imagem.files[0];
   if (!arquivo) return;
 
-  if (!arquivo.type.startsWith("image/")) {
-    alert("Seleciona uma imagem válida.");
+  const tiposPermitidos = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!tiposPermitidos.includes(arquivo.type)) {
+    alert("Seleciona uma imagem JPG, PNG, WEBP ou GIF.");
     imagem.value = "";
     return;
   }
@@ -462,64 +469,59 @@ onAuthStateChanged(auth, async (user) => {
   await carregarProdutos(user.uid);
 });
 
-// UPLOAD PELO VERCEL
+// UPLOAD PARA O MEGA ATRAVÉS DA VERCEL
 
-async function enviarParaPlaybook(arquivo, tipo) {
-  const mediaType = tipo === "pdf"
-    ? "application/pdf"
-    : arquivo.type;
+async function enviarParaMega(arquivo, tipo) {
+  const limite = tipo === "pdf"
+    ? LIMITE_PDF
+    : LIMITE_IMAGEM;
 
   if (!validarTamanho(
     arquivo,
-    tipo === "pdf" ? LIMITE_PDF : LIMITE_IMAGEM,
+    limite,
     tipo === "pdf" ? "o PDF" : "a imagem"
   )) {
     throw new Error("Ficheiro acima do limite permitido.");
   }
 
+  if (!utilizadorAtual) {
+    throw new Error("A tua sessão expirou. Inicia sessão novamente.");
+  }
+
   mostrarMensagem(
-    `A enviar ${tipo === "pdf" ? "o PDF" : "a imagem"} para a KlikPay...`
+    `A enviar ${tipo === "pdf" ? "o PDF" : "a imagem"} para o MEGA...`
   );
 
   const token = await utilizadorAtual.getIdToken();
 
   const parametros = new URLSearchParams({
     acao: "upload",
-    title: arquivo.name,
-    media_type: mediaType
+    tipo,
+    nome: arquivo.name
   });
 
-  const enderecoAPI = new URL(
-    "/api/playbook/uploads",
-    window.location.origin
-  );
-
-  enderecoAPI.search = parametros.toString();
+  const enderecoAPI =
+    `/api/mega/upload?${parametros.toString()}`;
 
   let resposta;
 
   try {
-    resposta = await fetch(enderecoAPI.toString(), {
+    resposta = await fetch(enderecoAPI, {
       method: "POST",
       headers: {
-        "Content-Type": mediaType,
+        "Content-Type": tipo === "pdf"
+          ? "application/pdf"
+          : arquivo.type,
         "Authorization": `Bearer ${token}`
       },
       body: arquivo
     });
 
   } catch (erro) {
-    console.error("Falha na ligação ao Vercel:", {
-      origem: window.location.origin,
-      endereco: enderecoAPI.toString(),
-      nomeErro: erro.name,
-      mensagemErro: erro.message
-    });
+    console.error("Falha na ligação à API MEGA:", erro);
 
     throw new Error(
-      `Falha de ligação: ${erro.name}. ` +
-      `Origem: ${window.location.origin}. ` +
-      `Mensagem: ${erro.message || "Não foi possível contactar o servidor."}`
+      "Não foi possível ligar à Vercel. Verifica a ligação à internet e tenta novamente."
     );
   }
 
@@ -530,11 +532,11 @@ async function enviarParaPlaybook(arquivo, tipo) {
   try {
     resultado = JSON.parse(texto);
   } catch {
-    console.error("Resposta inválida do Vercel:", texto);
+    console.error("Resposta inválida da API MEGA:", texto);
 
     if (resposta.status === 413) {
       throw new Error(
-        "O ficheiro ultrapassou o limite de transferência do Vercel."
+        "O ficheiro ultrapassou o limite de transferência da Vercel."
       );
     }
 
@@ -544,7 +546,7 @@ async function enviarParaPlaybook(arquivo, tipo) {
   }
 
   if (!resposta.ok || !resultado.sucesso) {
-    console.error("Erro devolvido pela API:", resultado);
+    console.error("Erro devolvido pela API MEGA:", resultado);
 
     throw new Error(
       resultado.erro ||
@@ -552,13 +554,19 @@ async function enviarParaPlaybook(arquivo, tipo) {
     );
   }
 
-  if (!resultado.asset?.token) {
+  if (!resultado.ficheiro || !resultado.ficheiro.megaNodeId) {
     throw new Error(
-      "O Playbook não devolveu o identificador do ficheiro."
+      "O MEGA não devolveu o identificador do ficheiro."
     );
   }
 
-  return resultado.asset;
+  if (tipo === "imagem" && !resultado.ficheiro.imagemUrl) {
+    throw new Error(
+      "O MEGA não devolveu o endereço da imagem."
+    );
+  }
+
+  return resultado.ficheiro;
 }
 
 // PUBLICAR PRODUTO
@@ -602,8 +610,15 @@ form.addEventListener("submit", async (event) => {
     "o PDF"
   )) return;
 
-  if (!imagemSelecionada.type.startsWith("image/")) {
-    alert("Seleciona uma imagem válida.");
+  const tiposImagem = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!tiposImagem.includes(imagemSelecionada.type)) {
+    alert("Seleciona uma imagem JPG, PNG, WEBP ou GIF.");
     return;
   }
 
@@ -648,14 +663,14 @@ form.addEventListener("submit", async (event) => {
   try {
     mostrarMensagem("A enviar a imagem do produto...");
 
-    const resultadoImagem = await enviarParaPlaybook(
+    const resultadoImagem = await enviarParaMega(
       imagemSelecionada,
       "imagem"
     );
 
     mostrarMensagem("A enviar o PDF do produto...");
 
-    const resultadoPDF = await enviarParaPlaybook(
+    const resultadoPDF = await enviarParaMega(
       ficheiroSelecionado,
       "pdf"
     );
@@ -668,11 +683,12 @@ form.addEventListener("submit", async (event) => {
       categoria,
       preco,
 
-      imagemToken: resultadoImagem.token,
-      imagemNome: imagemSelecionada.name,
+      imagemUrl: resultadoImagem.imagemUrl,
+      imagemMegaNodeId: resultadoImagem.megaNodeId,
+      imagemNome: resultadoImagem.nome,
 
-      ficheiroToken: resultadoPDF.token,
-      ficheiroNome: ficheiroSelecionado.name,
+      ficheiroMegaNodeId: resultadoPDF.megaNodeId,
+      ficheiroNome: resultadoPDF.nome,
       ficheiroMediaType: resultadoPDF.media_type,
       ficheiroTamanho: ficheiroSelecionado.size,
 
