@@ -135,9 +135,7 @@ async function obterImagemPublica(produtoId) {
 
   iniciarFirebase();
 
-  const db = admin.firestore();
-
-  const documento = await db
+  const documento = await admin.firestore()
     .collection("produtos")
     .doc(produtoId)
     .get();
@@ -182,7 +180,6 @@ export default async function handler(req, res) {
   try {
     const { acao } = req.body || {};
 
-    // Consulta pública de imagem
     if (acao === "get") {
       const imagem = await obterImagemPublica(
         req.body?.produtoId
@@ -194,7 +191,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Autenticação para envio
     await autenticar(req);
 
     const token = process.env.PLAYBOOK_API_TOKEN;
@@ -205,9 +201,14 @@ export default async function handler(req, res) {
       });
     }
 
-    // PREPARAR ENVIO
+    // PREPARAR UPLOAD
+
     if (acao === "prepare") {
-      const { title, media_type, size } = req.body || {};
+      const {
+        title,
+        media_type,
+        size
+      } = req.body || {};
 
       if (!validarFicheiro(media_type, size)) {
         return res.status(400).json({
@@ -240,7 +241,8 @@ export default async function handler(req, res) {
       });
     }
 
-    // CONCLUIR ENVIO
+    // CONCLUIR UPLOAD
+
     if (acao === "complete") {
       const {
         signed_gcs_id,
@@ -257,7 +259,7 @@ export default async function handler(req, res) {
       }
 
       if (
-        (!signed_gcs_id && !multipart_upload_id) ||
+        !signed_gcs_id ||
         typeof title !== "string" ||
         !title.trim()
       ) {
@@ -267,10 +269,12 @@ export default async function handler(req, res) {
       }
 
       const dadosConclusao = {
-        ...(signed_gcs_id ? { signed_gcs_id } : {}),
+        signed_gcs_id,
+
         ...(multipart_upload_id
           ? { multipart_upload_id }
           : {}),
+
         title: title.trim().slice(0, 200),
         media_type,
         size,
@@ -284,7 +288,10 @@ export default async function handler(req, res) {
       );
 
       if (!dados?.token) {
-        console.error("Resposta de conclusão inválida:", dados);
+        console.error(
+          "Resposta de conclusão inválida:",
+          dados
+        );
 
         return res.status(502).json({
           erro: "O Playbook não confirmou o registo do ficheiro."
