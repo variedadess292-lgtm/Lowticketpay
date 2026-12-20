@@ -5,8 +5,6 @@ const PLAYBOOK_API = "https://api.playbook.com/v1";
 const ORGANIZACAO = "klikpay";
 const PASTA_PRODUTOS = "Hu3CLTvmHHUM6cqZXA5axsLa";
 
-const LIMITE_IMAGEM = 4 * 1024 * 1024;
-
 function iniciarFirebase() {
   if (admin.apps.length) {
     return admin.app();
@@ -30,9 +28,9 @@ async function autenticar(req) {
 
   iniciarFirebase();
 
-  const token = autorizacao.substring(7);
-
-  return admin.auth().verifyIdToken(token);
+  return admin.auth().verifyIdToken(
+    autorizacao.substring(7)
+  );
 }
 
 async function playbookPOST(token, endpoint, dados) {
@@ -83,7 +81,24 @@ async function playbookGET(token, assetToken) {
   return resultado.data;
 }
 
-// Consulta pública: só permite imagens de produtos ativos.
+function ficheiroPermitido(media_type) {
+  return (
+    typeof media_type === "string" &&
+    (
+      media_type.startsWith("image/") ||
+      media_type === "application/pdf"
+    )
+  );
+}
+
+function tamanhoValido(size) {
+  return (
+    Number.isSafeInteger(size) &&
+    size > 0
+  );
+}
+
+// Consulta pública das imagens de produtos ativos.
 async function obterImagemPublica(produtoId) {
   iniciarFirebase();
 
@@ -149,11 +164,10 @@ export default async function handler(req, res) {
   try {
     const { acao } = req.body || {};
 
-    // Carregamento público das imagens da Vitrine.
     if (acao === "get") {
-      const { produtoId } = req.body || {};
-
-      const imagem = await obterImagemPublica(produtoId);
+      const imagem = await obterImagemPublica(
+        req.body?.produtoId
+      );
 
       return res.status(200).json({
         sucesso: true,
@@ -161,7 +175,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Todas as restantes operações exigem autenticação.
     await autenticar(req);
 
     const token = process.env.PLAYBOOK_API_TOKEN;
@@ -172,6 +185,7 @@ export default async function handler(req, res) {
       });
     }
 
+    // PREPARAR ENVIO
     if (acao === "prepare") {
       const {
         title,
@@ -182,14 +196,11 @@ export default async function handler(req, res) {
       if (
         typeof title !== "string" ||
         !title.trim() ||
-        typeof media_type !== "string" ||
-        !media_type.startsWith("image/") ||
-        !Number.isInteger(size) ||
-        size <= 0 ||
-        size > LIMITE_IMAGEM
+        !ficheiroPermitido(media_type) ||
+        !tamanhoValido(size)
       ) {
         return res.status(400).json({
-          erro: "Imagem inválida. O limite é 4 MB."
+          erro: "Ficheiro inválido. Envia uma imagem ou um PDF válido."
         });
       }
 
@@ -209,6 +220,7 @@ export default async function handler(req, res) {
       });
     }
 
+    // CONCLUIR ENVIO
     if (acao === "complete") {
       const {
         signed_gcs_id,
@@ -219,12 +231,11 @@ export default async function handler(req, res) {
       } = req.body || {};
 
       if (
+        typeof signed_gcs_id !== "string" ||
         !signed_gcs_id ||
         typeof title !== "string" ||
-        !media_type ||
-        !Number.isInteger(size) ||
-        size <= 0 ||
-        size > LIMITE_IMAGEM
+        !ficheiroPermitido(media_type) ||
+        !tamanhoValido(size)
       ) {
         return res.status(400).json({
           erro: "Dados de conclusão inválidos."
@@ -239,19 +250,25 @@ export default async function handler(req, res) {
           ...(multipart_upload_id
             ? { multipart_upload_id }
             : {}),
-          title,
+          title: title.slice(0, 200),
           media_type,
           size,
           collection_token: PASTA_PRODUTOS
         }
       );
 
+      const asset = {
+        token: dados.token,
+        media_type: dados.media_type,
+        display_url: dados.display_url || null
+      };
+
       return res.status(200).json({
         sucesso: true,
-        imagem: {
-          token: dados.token,
-          media_type: dados.media_type
-        }
+        asset,
+
+        // Compatibilidade com o código antigo das imagens.
+        imagem: asset
       });
     }
 
@@ -285,7 +302,7 @@ export default async function handler(req, res) {
     }
 
     return res.status(500).json({
-      erro: "Não foi possível processar a imagem."
+      erro: "Não foi possível processar o ficheiro."
     });
   }
 }
