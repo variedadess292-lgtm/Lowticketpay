@@ -9,7 +9,6 @@
   <title>Adicionar produto | KlikPay</title>
 
   <link rel="stylesheet" href="style.css">
-
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
@@ -133,7 +132,6 @@
     }
 
     .preco-box { position: relative; }
-
     .preco-box input { padding-right: 55px; }
 
     .moeda {
@@ -430,7 +428,7 @@
       <label class="upload" for="imagem">
         <div class="icone">＋</div>
         <strong>Adicionar imagem</strong>
-        <small>Selecione uma imagem do seu dispositivo. Máximo 15 MB.</small>
+        <small>Selecione uma imagem do seu dispositivo. Máximo 4 MB.</small>
         <input type="file" id="imagem" accept="image/*" required>
       </label>
 
@@ -590,7 +588,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const SERVIDOR_MEGA = "https://klikpay-mega.onrender.com";
-const LIMITE = 15 * 1024 * 1024;
+
+const LIMITE_MEGA = 15 * 1024 * 1024;
+const LIMITE_IMAGEM = 4 * 1024 * 1024;
 
 const form = document.getElementById("formProduto");
 const botaoPublicar = form.querySelector(".publicar");
@@ -614,7 +614,7 @@ const comissao = document.getElementById("comissao");
 
 let utilizadorAtual = null;
 
-// ABRIR E FECHAR CONFIGURAÇÕES
+// CONFIGURAÇÕES DAS OFERTAS
 
 function configurarOpcao(checkboxId, configuracaoId) {
   const checkbox = document.getElementById(checkboxId);
@@ -629,22 +629,40 @@ configurarOpcao("upsellAtivo", "configUpsell");
 configurarOpcao("bumpAtivo", "configBump");
 configurarOpcao("afiliacaoAtiva", "configAfiliacao");
 
-// COMISSÃO
-
 afiliacaoAtiva.addEventListener("change", () => {
   comissao.required = afiliacaoAtiva.checked;
 });
 
+// MENSAGENS
+
+function mostrarMensagem(texto, erro = false) {
+  mensagem.textContent = texto;
+  mensagem.style.display = "block";
+
+  mensagem.style.background = erro
+    ? "#351b20"
+    : "#142333";
+
+  mensagem.style.color = erro
+    ? "#ffb8b8"
+    : "#d7e1ea";
+
+  mensagem.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+}
+
 // VALIDAR TAMANHO
 
-function ficheiroValido(arquivo, nome) {
+function validarTamanho(arquivo, limite, descricao) {
   if (!arquivo) {
-    alert(`Selecione ${nome}.`);
+    alert(`Seleciona ${descricao}.`);
     return false;
   }
 
-  if (arquivo.size > LIMITE) {
-    alert(`${nome} ultrapassa o limite de 15 MB.`);
+  if (arquivo.size > limite) {
+    alert(`${descricao} ultrapassa o limite permitido.`);
     return false;
   }
 
@@ -659,12 +677,12 @@ imagem.addEventListener("change", () => {
   if (!arquivo) return;
 
   if (!arquivo.type.startsWith("image/")) {
-    alert("Selecione uma imagem válida.");
+    alert("Seleciona uma imagem válida.");
     imagem.value = "";
     return;
   }
 
-  if (!ficheiroValido(arquivo, "a imagem")) {
+  if (!validarTamanho(arquivo, LIMITE_IMAGEM, "a imagem")) {
     imagem.value = "";
     return;
   }
@@ -687,7 +705,7 @@ ficheiro.addEventListener("change", () => {
 
   if (!arquivo) return;
 
-  if (!ficheiroValido(arquivo, "o ficheiro digital")) {
+  if (!validarTamanho(arquivo, LIMITE_MEGA, "o ficheiro digital")) {
     ficheiro.value = "";
     return;
   }
@@ -719,7 +737,6 @@ async function carregarProdutos(uid) {
     );
 
     const resultado = await getDocs(consulta);
-
     const produtos = [];
 
     resultado.forEach((documento) => {
@@ -748,8 +765,6 @@ async function carregarProdutos(uid) {
       "Não foi possível carregar os produtos.";
   }
 }
-
-// PREENCHER LISTAS
 
 function preencherProdutos(select, produtos, tipo) {
   select.innerHTML = "";
@@ -806,11 +821,184 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   utilizadorAtual = user;
-
   await carregarProdutos(user.uid);
 });
 
-// ENVIAR FICHEIRO PARA O MEGA
+// CHAMAR O BACKEND PLAYBOOK
+
+async function chamarPlaybook(dados) {
+  const token = await utilizadorAtual.getIdToken();
+
+  const resposta = await fetch("/api/playbook/uploads", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(dados)
+  });
+
+  let resultado;
+
+  try {
+    resultado = await resposta.json();
+  } catch {
+    throw new Error("O servidor do Playbook não respondeu corretamente.");
+  }
+
+  if (!resposta.ok || !resultado.sucesso) {
+    throw new Error(
+      resultado.erro || "Não foi possível comunicar com o Playbook."
+    );
+  }
+
+  return resultado;
+}
+
+// ENVIAR IMAGEM PARA O PLAYBOOK
+
+async function enviarImagemParaPlaybook(arquivo) {
+
+  if (!arquivo.type.startsWith("image/")) {
+    throw new Error("Seleciona uma imagem válida.");
+  }
+
+  if (arquivo.size > LIMITE_IMAGEM) {
+    throw new Error("A imagem não pode ultrapassar 4 MB.");
+  }
+
+  mostrarMensagem("A preparar a imagem no Playbook...");
+
+  // 1. Preparar upload
+
+  const preparacao = await chamarPlaybook({
+    acao: "prepare",
+    title: arquivo.name,
+    media_type: arquivo.type,
+    size: arquivo.size
+  });
+
+  const dados = preparacao.upload;
+
+  if (!dados?.upload_url || !dados?.signed_gcs_id) {
+    throw new Error("O Playbook não forneceu os dados necessários.");
+  }
+
+  const extensao = dados.file_extension
+    ? (
+        dados.file_extension.startsWith(".")
+          ? dados.file_extension
+          : "." + dados.file_extension
+      )
+    : "";
+
+  const metadados = dados.encrypted_organization_metadata;
+
+  mostrarMensagem("A enviar a imagem para o Playbook...");
+
+  // 2. Transferir imagem para o armazenamento
+
+  if (dados.storage_provider === "gcs") {
+
+    const headersInicio = {
+      "x-goog-resumable": "start",
+      "Content-Type": arquivo.type
+    };
+
+    if (extensao) {
+      headersInicio["x-goog-meta-extension"] = extensao;
+    }
+
+    if (metadados) {
+      headersInicio[
+        "x-goog-meta-encrypted-organization-metadata"
+      ] = metadados;
+    }
+
+    const inicio = await fetch(dados.upload_url, {
+      method: "POST",
+      headers: headersInicio
+    });
+
+    if (!inicio.ok) {
+      throw new Error("Não foi possível iniciar o envio da imagem.");
+    }
+
+    const enderecoSessao = inicio.headers.get("Location");
+
+    if (!enderecoSessao) {
+      throw new Error("O armazenamento não devolveu o endereço da sessão.");
+    }
+
+    const envio = await fetch(enderecoSessao, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "text/plain",
+        "Content-Range": `bytes 0-${arquivo.size - 1}/${arquivo.size}`
+      },
+      body: arquivo
+    });
+
+    if (!envio.ok) {
+      throw new Error("Falha ao transferir a imagem para o armazenamento.");
+    }
+
+  } else if (dados.storage_provider === "backblaze") {
+
+    if (dados.multipart_upload_id || dados.parts?.length) {
+      throw new Error(
+        "O Playbook solicitou um envio multipart, que não está configurado nesta versão."
+      );
+    }
+
+    const headersEnvio = {
+      "Content-Type": arquivo.type
+    };
+
+    if (extensao) {
+      headersEnvio["x-amz-meta-extension"] = extensao;
+    }
+
+    if (metadados) {
+      headersEnvio[
+        "x-amz-meta-encrypted-organization-metadata"
+      ] = metadados;
+    }
+
+    const envio = await fetch(dados.upload_url, {
+      method: "PUT",
+      headers: headersEnvio,
+      body: arquivo
+    });
+
+    if (!envio.ok) {
+      throw new Error("Falha ao transferir a imagem para o armazenamento.");
+    }
+
+  } else {
+    throw new Error("O tipo de armazenamento do Playbook não é reconhecido.");
+  }
+
+  // 3. Confirmar upload
+
+  mostrarMensagem("A confirmar a imagem no Playbook...");
+
+  const conclusao = await chamarPlaybook({
+    acao: "complete",
+    signed_gcs_id: dados.signed_gcs_id,
+    title: arquivo.name,
+    media_type: arquivo.type,
+    size: arquivo.size
+  });
+
+  if (!conclusao.imagem?.token) {
+    throw new Error("O Playbook não confirmou o registo da imagem.");
+  }
+
+  return conclusao.imagem;
+}
+
+// ENVIAR FICHEIRO DIGITAL PARA O MEGA
 
 async function enviarParaMega(arquivo, tipo) {
   const token = await utilizadorAtual.getIdToken();
@@ -837,37 +1025,17 @@ async function enviarParaMega(arquivo, tipo) {
     resultado = await resposta.json();
   } catch {
     throw new Error(
-      "O servidor de armazenamento não respondeu corretamente."
+      "O servidor MEGA não respondeu corretamente."
     );
   }
 
   if (!resposta.ok || !resultado.sucesso) {
     throw new Error(
-      resultado.erro || "Não foi possível enviar o ficheiro."
+      resultado.erro || "Não foi possível enviar o ficheiro para o MEGA."
     );
   }
 
   return resultado;
-}
-
-// MENSAGENS
-
-function mostrarMensagem(texto, erro = false) {
-  mensagem.textContent = texto;
-  mensagem.style.display = "block";
-
-  mensagem.style.background = erro
-    ? "#351b20"
-    : "#142333";
-
-  mensagem.style.color = erro
-    ? "#ffb8b8"
-    : "#d7e1ea";
-
-  mensagem.scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
 }
 
 // PUBLICAR PRODUTO
@@ -876,7 +1044,7 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   if (!utilizadorAtual) {
-    alert("Inicie sessão novamente.");
+    alert("Inicia sessão novamente.");
     return;
   }
 
@@ -888,21 +1056,45 @@ form.addEventListener("submit", async (event) => {
   const imagemSelecionada = imagem.files[0];
   const ficheiroSelecionado = ficheiro.files[0];
 
-  if (!nome || !descricao || !categoria || !Number.isFinite(preco) || preco <= 0) {
-    alert("Preencha corretamente todas as informações do produto.");
+  if (
+    !nome ||
+    !descricao ||
+    !categoria ||
+    !Number.isFinite(preco) ||
+    preco <= 0
+  ) {
+    alert("Preenche corretamente todas as informações do produto.");
     return;
   }
 
-  if (!ficheiroValido(imagemSelecionada, "a imagem")) return;
-  if (!ficheiroValido(ficheiroSelecionado, "o ficheiro digital")) return;
+  if (
+    !validarTamanho(
+      imagemSelecionada,
+      LIMITE_IMAGEM,
+      "a imagem"
+    )
+  ) return;
+
+  if (
+    !validarTamanho(
+      ficheiroSelecionado,
+      LIMITE_MEGA,
+      "o ficheiro digital"
+    )
+  ) return;
+
+  if (!imagemSelecionada.type.startsWith("image/")) {
+    alert("Seleciona uma imagem válida.");
+    return;
+  }
 
   if (upsellAtivo.checked && !upsellProduto.value) {
-    alert("Selecione o produto de Upsell.");
+    alert("Seleciona o produto de Upsell.");
     return;
   }
 
   if (bumpAtivo.checked && !bumpProduto.value) {
-    alert("Selecione o produto de Order Bump.");
+    alert("Seleciona o produto de Order Bump.");
     return;
   }
 
@@ -917,7 +1109,7 @@ form.addEventListener("submit", async (event) => {
       valorComissao < 1 ||
       valorComissao > 90
     ) {
-      alert("Defina uma comissão entre 1% e 90%.");
+      alert("Define uma comissão entre 1% e 90%.");
       return;
     }
   }
@@ -926,25 +1118,29 @@ form.addEventListener("submit", async (event) => {
   botaoPublicar.textContent = "A publicar produto...";
 
   try {
-    mostrarMensagem("A enviar a imagem para o armazenamento...");
 
-    const resultadoImagem = await enviarParaMega(
-      imagemSelecionada,
-      "imagem"
+    // IMAGEM: PLAYBOOK
+
+    const resultadoImagem = await enviarImagemParaPlaybook(
+      imagemSelecionada
     );
 
-    if (!resultadoImagem.imagemURL) {
-      throw new Error("Não foi possível obter o endereço da imagem.");
-    }
+    // FICHEIRO DIGITAL: MEGA
 
-    mostrarMensagem("Imagem enviada. A enviar o ficheiro digital...");
+    mostrarMensagem("Imagem guardada. A enviar o ficheiro digital para o MEGA...");
 
     const resultadoFicheiro = await enviarParaMega(
       ficheiroSelecionado,
       "ficheiro"
     );
 
-    mostrarMensagem("Ficheiros enviados. A guardar o produto...");
+    if (!resultadoFicheiro.nome) {
+      throw new Error("O MEGA não devolveu o nome do ficheiro.");
+    }
+
+    // DADOS DO PRODUTO
+
+    mostrarMensagem("Ficheiros enviados. A guardar os dados do produto...");
 
     const dadosProduto = {
       nome,
@@ -952,9 +1148,11 @@ form.addEventListener("submit", async (event) => {
       categoria,
       preco,
 
-      imagemURL: resultadoImagem.imagemURL,
-      imagemNome: resultadoImagem.nome,
+      // Identificador permanente da imagem no Playbook
+      imagemToken: resultadoImagem.token,
+      imagemNome: imagemSelecionada.name,
 
+      // Nome do ficheiro digital no MEGA
       ficheiroNome: resultadoFicheiro.nome,
 
       vendedorId: utilizadorAtual.uid,
@@ -990,7 +1188,13 @@ form.addEventListener("submit", async (event) => {
       documento.id
     );
 
+    // LIMPAR FORMULÁRIO
+
     form.reset();
+
+    if (preview.src.startsWith("blob:")) {
+      URL.revokeObjectURL(preview.src);
+    }
 
     preview.removeAttribute("src");
     preview.style.display = "none";
@@ -1034,4 +1238,3 @@ form.addEventListener("submit", async (event) => {
 
 </body>
 </html>
-
