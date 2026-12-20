@@ -141,7 +141,7 @@ select:disabled{opacity:.65;cursor:not-allowed}
 <label class="upload" for="ficheiro">
 <div class="icone">↑</div>
 <strong>Adicionar ficheiro PDF</strong>
-<small>Selecione o PDF do produto. Máximo 20 MB.</small>
+<small>Selecione o PDF do produto. Máximo 4 MB.</small>
 <input type="file" id="ficheiro" accept=".pdf,application/pdf" required>
 </label>
 
@@ -243,7 +243,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-const LIMITE_PDF = 20 * 1024 * 1024;
+const LIMITE_PDF = 4 * 1024 * 1024;
 const LIMITE_IMAGEM = 4 * 1024 * 1024;
 
 const form = document.getElementById("formProduto");
@@ -304,7 +304,7 @@ function validarTamanho(arquivo, limite, descricao) {
   }
 
   if (arquivo.size > limite) {
-    alert(`${descricao} ultrapassa o limite permitido.`);
+    alert(`${descricao} ultrapassa o limite de 4 MB.`);
     return false;
   }
 
@@ -458,27 +458,53 @@ onAuthStateChanged(auth, async (user) => {
   await carregarProdutos(user.uid);
 });
 
-// COMUNICAÇÃO COM A API
+// UPLOAD PELO VERCEL
 
-async function chamarPlaybook(dados) {
+async function enviarParaPlaybook(arquivo, tipo) {
+  const mediaType = tipo === "pdf"
+    ? "application/pdf"
+    : arquivo.type;
+
+  if (!validarTamanho(
+    arquivo,
+    tipo === "pdf" ? LIMITE_PDF : LIMITE_IMAGEM,
+    tipo === "pdf" ? "o PDF" : "a imagem"
+  )) {
+    throw new Error("Ficheiro acima do limite permitido.");
+  }
+
+  mostrarMensagem(
+    `A enviar ${tipo === "pdf" ? "o PDF" : "a imagem"} para a KlikPay...`
+  );
+
   const token = await utilizadorAtual.getIdToken();
+
+  const parametros = new URLSearchParams({
+    acao: "upload",
+    title: arquivo.name,
+    media_type: mediaType
+  });
 
   let resposta;
 
   try {
-    resposta = await fetch("/api/playbook/uploads", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify(dados)
-    });
+    resposta = await fetch(
+      `/api/playbook/uploads?${parametros.toString()}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": mediaType,
+          Authorization: `Bearer ${token}`
+        },
+        body: arquivo
+      }
+    );
+
   } catch (erro) {
-    console.error("Falha de comunicação com a API:", erro);
+    console.error("Erro de ligação ao Vercel:", erro);
 
     throw new Error(
-      "Não foi possível contactar a API da KlikPay. Verifica a ligação ou a rota /api/playbook/uploads."
+      "Não foi possível enviar o ficheiro para o Vercel. Verifica a tua ligação à internet."
     );
   }
 
@@ -488,293 +514,32 @@ async function chamarPlaybook(dados) {
   try {
     resultado = JSON.parse(texto);
   } catch {
+    console.error("Resposta inválida do Vercel:", texto);
+
+    if (resposta.status === 413) {
+      throw new Error(
+        "O ficheiro ultrapassou o limite de transferência do Vercel."
+      );
+    }
+
     throw new Error(
-      `Erro na API do Playbook (HTTP ${resposta.status}): ${texto.slice(0, 250)}`
+      `Resposta inválida do servidor (HTTP ${resposta.status}).`
     );
   }
 
   if (!resposta.ok || !resultado.sucesso) {
     throw new Error(
-      resultado.erro || "Erro ao comunicar com o Playbook."
+      resultado.erro || `Erro no upload (HTTP ${resposta.status}).`
     );
   }
 
-  return resultado;
-}
-
-// ENVIO DIRETO PARA O PLAYBOOK
-
-async function enviarParaPlaybook(arquivo, tipo) {
-  const mediaType = tipo === "pdf"
-    ? "application/pdf"
-    : arquivo.type;
-
-  mostrarMensagem(
-    `A preparar ${tipo === "pdf" ? "o PDF" : "a imagem"} no Playbook...`
-  );
-
-  // 1. PREPARAR UPLOAD
-
-  const preparacao = await chamarPlaybook({
-    acao: "prepare",
-    title: arquivo.name,
-    media_type: mediaType,
-    size: arquivo.size
-  });
-
-  const dados = preparacao.upload;
-
-  if (!dados?.storage_provider) {
-    throw new Error("O Playbook não indicou o armazenamento.");
-  }
-
-  if (
-    !dados.signed_gcs_id
-  ) {
-    throw new Error("O Playbook não forneceu o identificador do envio.");
-  }
-
-  const extensao = dados.file_extension
-    ? (
-        dados.file_extension.startsWith(".")
-          ? dados.file_extension
-          : "." + dados.file_extension
-      )
-    : "";
-
-  const metadados = dados.encrypted_organization_metadata;
-
-  // 2. TRANSFERIR PARA GCS
-
-  if (dados.storage_provider === "gcs") {
-    if (!dados.upload_url) {
-      throw new Error("O Playbook não forneceu o endereço de envio GCS.");
-    }
-
-    const headersInicio = {
-      "x-goog-resumable": "start",
-      "Content-Type": mediaType
-    };
-
-    if (extensao) {
-      headersInicio["x-goog-meta-extension"] = extensao;
-    }
-
-    if (metadados) {
-      headersInicio[
-        "x-goog-meta-encrypted-organization-metadata"
-      ] = metadados;
-    }
-
-    mostrarMensagem("A iniciar o envio para o armazenamento...");
-
-    let inicio;
-
-    try {
-      inicio = await fetch(dados.upload_url, {
-        method: "POST",
-        headers: headersInicio
-      });
-    } catch (erro) {
-      console.error("Erro ao iniciar GCS:", erro);
-
-      throw new Error(
-        "Falha de ligação ao iniciar a transferência GCS. Pode existir um bloqueio de CORS."
-      );
-    }
-
-    if (!inicio.ok) {
-      throw new Error(
-        `Não foi possível iniciar o envio GCS (HTTP ${inicio.status}).`
-      );
-    }
-
-    const enderecoSessao = inicio.headers.get("Location");
-
-    if (!enderecoSessao) {
-      throw new Error(
-        "O armazenamento não devolveu a sessão de envio."
-      );
-    }
-
-    mostrarMensagem(
-      "A transferir o ficheiro para o armazenamento..."
-    );
-
-    let envio;
-
-    try {
-      envio = await fetch(enderecoSessao, {
-        method: "PUT",
-        headers: {
-          "Content-Type": mediaType
-        },
-        body: arquivo
-      });
-
-    } catch (erro) {
-      console.error("Erro na transferência GCS:", erro);
-
-      throw new Error(
-        "Falha de ligação durante a transferência do ficheiro para o armazenamento GCS. Verifica a configuração CORS do armazenamento."
-      );
-    }
-
-    if (!envio.ok) {
-      throw new Error(
-        `Falha ao transferir o ficheiro para o GCS (HTTP ${envio.status}).`
-      );
-    }
-
-  } else if (dados.storage_provider === "backblaze") {
-
-    // BACKBLAZE MULTIPART
-
-    if (dados.multipart_upload_id && Array.isArray(dados.parts)) {
-      if (!dados.part_size || !dados.parts.length) {
-        throw new Error(
-          "O Playbook não devolveu as partes do envio."
-        );
-      }
-
-      for (let i = 0; i < dados.parts.length; i++) {
-        const parte = dados.parts[i];
-        const numeroParte = Number(
-          parte.part_number || i + 1
-        );
-
-        const inicioParte =
-          (numeroParte - 1) * dados.part_size;
-
-        const fimParte = Math.min(
-          inicioParte + dados.part_size,
-          arquivo.size
-        );
-
-        const pedaco = arquivo.slice(
-          inicioParte,
-          fimParte
-        );
-
-        mostrarMensagem(
-          `A enviar parte ${i + 1} de ${dados.parts.length}...`
-        );
-
-        let respostaParte;
-
-        try {
-          respostaParte = await fetch(parte.url, {
-            method: "PUT",
-            body: pedaco
-          });
-        } catch (erro) {
-          console.error("Erro na parte Backblaze:", erro);
-
-          throw new Error(
-            `Falha de ligação ao enviar a parte ${i + 1} do ficheiro.`
-          );
-        }
-
-        if (!respostaParte.ok) {
-          throw new Error(
-            `Falha ao enviar a parte ${i + 1} (HTTP ${respostaParte.status}).`
-          );
-        }
-      }
-
-    } else {
-
-      if (!dados.upload_url) {
-        throw new Error(
-          "O Playbook não forneceu o endereço de envio."
-        );
-      }
-
-      const headersEnvio = {
-        "Content-Type": mediaType
-      };
-
-      if (extensao) {
-        headersEnvio["x-amz-meta-extension"] = extensao;
-      }
-
-      if (metadados) {
-        headersEnvio[
-          "x-amz-meta-encrypted-organization-metadata"
-        ] = metadados;
-      }
-
-      mostrarMensagem(
-        "A enviar o ficheiro para o Playbook..."
-      );
-
-      let envio;
-
-      try {
-        envio = await fetch(dados.upload_url, {
-          method: "PUT",
-          headers: headersEnvio,
-          body: arquivo
-        });
-      } catch (erro) {
-        console.error("Erro Backblaze:", erro);
-
-        throw new Error(
-          "Falha de ligação ao armazenamento Backblaze."
-        );
-      }
-
-      if (!envio.ok) {
-        throw new Error(
-          `Falha ao transferir o ficheiro (HTTP ${envio.status}).`
-        );
-      }
-    }
-
-  } else {
+  if (!resultado.asset?.token) {
     throw new Error(
-      "O armazenamento indicado pelo Playbook não é reconhecido."
+      "O Playbook não devolveu o identificador do ficheiro."
     );
   }
 
-  // 3. CONCLUIR UPLOAD
-
-  mostrarMensagem(
-    "A confirmar o ficheiro no Playbook..."
-  );
-
-  const dadosConclusao = {
-    acao: "complete",
-    signed_gcs_id: dados.signed_gcs_id,
-
-    ...(dados.multipart_upload_id
-      ? {
-          multipart_upload_id:
-            dados.multipart_upload_id
-        }
-      : {}),
-
-    title: arquivo.name,
-    media_type: mediaType,
-    size: arquivo.size
-  };
-
-  const conclusao = await chamarPlaybook(
-    dadosConclusao
-  );
-
-  const asset = conclusao.asset || conclusao.imagem;
-
-  if (!asset?.token) {
-    throw new Error(
-      "O Playbook não confirmou o registo do ficheiro."
-    );
-  }
-
-  return {
-    token: asset.token,
-    media_type: asset.media_type || mediaType
-  };
+  return resultado.asset;
 }
 
 // PUBLICAR PRODUTO
@@ -806,21 +571,17 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (
-    !validarTamanho(
-      imagemSelecionada,
-      LIMITE_IMAGEM,
-      "a imagem"
-    )
-  ) return;
+  if (!validarTamanho(
+    imagemSelecionada,
+    LIMITE_IMAGEM,
+    "a imagem"
+  )) return;
 
-  if (
-    !validarTamanho(
-      ficheiroSelecionado,
-      LIMITE_PDF,
-      "o PDF"
-    )
-  ) return;
+  if (!validarTamanho(
+    ficheiroSelecionado,
+    LIMITE_PDF,
+    "o PDF"
+  )) return;
 
   if (!imagemSelecionada.type.startsWith("image/")) {
     alert("Seleciona uma imagem válida.");
@@ -866,14 +627,18 @@ form.addEventListener("submit", async (event) => {
   botaoPublicar.textContent = "A publicar produto...";
 
   try {
-    // ENVIAR IMAGEM
+    // ENVIAR IMAGEM PELO VERCEL
+
+    mostrarMensagem("A enviar a imagem do produto...");
 
     const resultadoImagem = await enviarParaPlaybook(
       imagemSelecionada,
       "imagem"
     );
 
-    // ENVIAR PDF
+    // ENVIAR PDF PELO VERCEL
+
+    mostrarMensagem("A enviar o PDF do produto...");
 
     const resultadoPDF = await enviarParaPlaybook(
       ficheiroSelecionado,
