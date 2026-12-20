@@ -476,6 +476,7 @@ async function chamarPlaybook(dados) {
     });
   } catch (erro) {
     console.error("Falha de comunicação com a API:", erro);
+
     throw new Error(
       "Não foi possível contactar a API da KlikPay. Verifica a ligação ou a rota /api/playbook/uploads."
     );
@@ -512,7 +513,7 @@ async function enviarParaPlaybook(arquivo, tipo) {
     `A preparar ${tipo === "pdf" ? "o PDF" : "a imagem"} no Playbook...`
   );
 
-  // 1. PREPARAR ENVIO
+  // 1. PREPARAR UPLOAD
 
   const preparacao = await chamarPlaybook({
     acao: "prepare",
@@ -528,18 +529,9 @@ async function enviarParaPlaybook(arquivo, tipo) {
   }
 
   if (
-    dados.storage_provider === "gcs" &&
     !dados.signed_gcs_id
   ) {
-    throw new Error("O Playbook não forneceu o identificador GCS.");
-  }
-
-  if (
-    dados.storage_provider === "backblaze" &&
-    dados.multipart_upload_id &&
-    (!Array.isArray(dados.parts) || !dados.parts.length)
-  ) {
-    throw new Error("O Playbook não forneceu as partes do envio.");
+    throw new Error("O Playbook não forneceu o identificador do envio.");
   }
 
   const extensao = dados.file_extension
@@ -552,7 +544,7 @@ async function enviarParaPlaybook(arquivo, tipo) {
 
   const metadados = dados.encrypted_organization_metadata;
 
-  // 2. TRANSFERIR OS FICHEIROS
+  // 2. TRANSFERIR PARA GCS
 
   if (dados.storage_provider === "gcs") {
     if (!dados.upload_url) {
@@ -574,7 +566,7 @@ async function enviarParaPlaybook(arquivo, tipo) {
       ] = metadados;
     }
 
-    mostrarMensagem("A iniciar o envio direto para o armazenamento...");
+    mostrarMensagem("A iniciar o envio para o armazenamento...");
 
     let inicio;
 
@@ -585,8 +577,9 @@ async function enviarParaPlaybook(arquivo, tipo) {
       });
     } catch (erro) {
       console.error("Erro ao iniciar GCS:", erro);
+
       throw new Error(
-        "Falha de ligação ao armazenamento GCS. Verifica a comunicação do navegador com o Playbook."
+        "Falha de ligação ao iniciar a transferência GCS. Pode existir um bloqueio de CORS."
       );
     }
 
@@ -599,34 +592,37 @@ async function enviarParaPlaybook(arquivo, tipo) {
     const enderecoSessao = inicio.headers.get("Location");
 
     if (!enderecoSessao) {
-      throw new Error("O armazenamento não devolveu a sessão de envio.");
+      throw new Error(
+        "O armazenamento não devolveu a sessão de envio."
+      );
     }
 
-    mostrarMensagem("A enviar o ficheiro diretamente para o Playbook...");
+    mostrarMensagem(
+      "A transferir o ficheiro para o armazenamento..."
+    );
 
     let envio;
 
     try {
-      
-envio = await fetch(enderecoSessao, {
-  method: "PUT",
-  headers: {
-    "Content-Type": "text/plain",
-    "Content-Range": `bytes 0-${arquivo.size - 1}/${arquivo.size}`
-  },
-  body: arquivo
-});
+      envio = await fetch(enderecoSessao, {
+        method: "PUT",
+        headers: {
+          "Content-Type": mediaType
+        },
+        body: arquivo
+      });
 
     } catch (erro) {
       console.error("Erro na transferência GCS:", erro);
+
       throw new Error(
-        "Falha de ligação durante a transferência do ficheiro para o armazenamento GCS."
+        "Falha de ligação durante a transferência do ficheiro para o armazenamento GCS. Verifica a configuração CORS do armazenamento."
       );
     }
 
     if (!envio.ok) {
       throw new Error(
-        `Falha ao transferir o ficheiro para o armazenamento GCS (HTTP ${envio.status}).`
+        `Falha ao transferir o ficheiro para o GCS (HTTP ${envio.status}).`
       );
     }
 
@@ -636,20 +632,29 @@ envio = await fetch(enderecoSessao, {
 
     if (dados.multipart_upload_id && Array.isArray(dados.parts)) {
       if (!dados.part_size || !dados.parts.length) {
-        throw new Error("O Playbook não devolveu as partes do envio.");
+        throw new Error(
+          "O Playbook não devolveu as partes do envio."
+        );
       }
 
       for (let i = 0; i < dados.parts.length; i++) {
         const parte = dados.parts[i];
-        const numeroParte = Number(parte.part_number || i + 1);
+        const numeroParte = Number(
+          parte.part_number || i + 1
+        );
 
-        const inicioParte = (numeroParte - 1) * dados.part_size;
+        const inicioParte =
+          (numeroParte - 1) * dados.part_size;
+
         const fimParte = Math.min(
           inicioParte + dados.part_size,
           arquivo.size
         );
 
-        const pedaco = arquivo.slice(inicioParte, fimParte);
+        const pedaco = arquivo.slice(
+          inicioParte,
+          fimParte
+        );
 
         mostrarMensagem(
           `A enviar parte ${i + 1} de ${dados.parts.length}...`
@@ -664,6 +669,7 @@ envio = await fetch(enderecoSessao, {
           });
         } catch (erro) {
           console.error("Erro na parte Backblaze:", erro);
+
           throw new Error(
             `Falha de ligação ao enviar a parte ${i + 1} do ficheiro.`
           );
@@ -671,17 +677,17 @@ envio = await fetch(enderecoSessao, {
 
         if (!respostaParte.ok) {
           throw new Error(
-            `Falha ao enviar a parte ${i + 1} do ficheiro (HTTP ${respostaParte.status}).`
+            `Falha ao enviar a parte ${i + 1} (HTTP ${respostaParte.status}).`
           );
         }
       }
 
     } else {
 
-      // BACKBLAZE ENVIO SIMPLES
-
       if (!dados.upload_url) {
-        throw new Error("O Playbook não forneceu o endereço de envio.");
+        throw new Error(
+          "O Playbook não forneceu o endereço de envio."
+        );
       }
 
       const headersEnvio = {
@@ -698,7 +704,9 @@ envio = await fetch(enderecoSessao, {
         ] = metadados;
       }
 
-      mostrarMensagem("A enviar o ficheiro diretamente para o Playbook...");
+      mostrarMensagem(
+        "A enviar o ficheiro para o Playbook..."
+      );
 
       let envio;
 
@@ -710,6 +718,7 @@ envio = await fetch(enderecoSessao, {
         });
       } catch (erro) {
         console.error("Erro Backblaze:", erro);
+
         throw new Error(
           "Falha de ligação ao armazenamento Backblaze."
         );
@@ -717,7 +726,7 @@ envio = await fetch(enderecoSessao, {
 
       if (!envio.ok) {
         throw new Error(
-          `Falha ao transferir o ficheiro para o armazenamento (HTTP ${envio.status}).`
+          `Falha ao transferir o ficheiro (HTTP ${envio.status}).`
         );
       }
     }
@@ -728,29 +737,38 @@ envio = await fetch(enderecoSessao, {
     );
   }
 
-  // 3. CONCLUIR ENVIO
+  // 3. CONCLUIR UPLOAD
 
-  mostrarMensagem("A confirmar o ficheiro no Playbook...");
+  mostrarMensagem(
+    "A confirmar o ficheiro no Playbook..."
+  );
 
   const dadosConclusao = {
     acao: "complete",
-    ...(dados.signed_gcs_id
-      ? { signed_gcs_id: dados.signed_gcs_id }
-      : {}),
+    signed_gcs_id: dados.signed_gcs_id,
+
     ...(dados.multipart_upload_id
-      ? { multipart_upload_id: dados.multipart_upload_id }
+      ? {
+          multipart_upload_id:
+            dados.multipart_upload_id
+        }
       : {}),
+
     title: arquivo.name,
     media_type: mediaType,
     size: arquivo.size
   };
 
-  const conclusao = await chamarPlaybook(dadosConclusao);
+  const conclusao = await chamarPlaybook(
+    dadosConclusao
+  );
 
   const asset = conclusao.asset || conclusao.imagem;
 
   if (!asset?.token) {
-    throw new Error("O Playbook não confirmou o registo do ficheiro.");
+    throw new Error(
+      "O Playbook não confirmou o registo do ficheiro."
+    );
   }
 
   return {
@@ -788,8 +806,21 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (!validarTamanho(imagemSelecionada, LIMITE_IMAGEM, "a imagem")) return;
-  if (!validarTamanho(ficheiroSelecionado, LIMITE_PDF, "o PDF")) return;
+  if (
+    !validarTamanho(
+      imagemSelecionada,
+      LIMITE_IMAGEM,
+      "a imagem"
+    )
+  ) return;
+
+  if (
+    !validarTamanho(
+      ficheiroSelecionado,
+      LIMITE_PDF,
+      "o PDF"
+    )
+  ) return;
 
   if (!imagemSelecionada.type.startsWith("image/")) {
     alert("Seleciona uma imagem válida.");
@@ -915,9 +946,11 @@ form.addEventListener("submit", async (event) => {
     ficheiroNome.textContent = "";
     ficheiroNome.style.display = "none";
 
-    document.querySelectorAll(".configuracao").forEach((elemento) => {
-      elemento.classList.remove("aberta");
-    });
+    document.querySelectorAll(".configuracao").forEach(
+      (elemento) => {
+        elemento.classList.remove("aberta");
+      }
+    );
 
     comissao.required = false;
 
