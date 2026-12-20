@@ -127,7 +127,7 @@ select:disabled{opacity:.65;cursor:not-allowed}
 <div class="icone">＋</div>
 <strong>Adicionar imagem</strong>
 <small>Selecione uma imagem. Máximo 4 MB.</small>
-<input type="file" id="imagem" accept="image/*">
+<input type="file" id="imagem" accept="image/*" required>
 </label>
 
 <img id="preview" class="preview" alt="Pré-visualização">
@@ -142,7 +142,7 @@ select:disabled{opacity:.65;cursor:not-allowed}
 <div class="icone">↑</div>
 <strong>Adicionar ficheiro PDF</strong>
 <small>Selecione o PDF do produto. Máximo 20 MB.</small>
-<input type="file" id="ficheiro" accept=".pdf,application/pdf">
+<input type="file" id="ficheiro" accept=".pdf,application/pdf" required>
 </label>
 
 <div id="ficheiroNome" class="ficheiro-nome"></div>
@@ -458,19 +458,28 @@ onAuthStateChanged(auth, async (user) => {
   await carregarProdutos(user.uid);
 });
 
-// COMUNICAÇÃO COM A API PLAYBOOK
+// COMUNICAÇÃO COM A API
 
 async function chamarPlaybook(dados) {
   const token = await utilizadorAtual.getIdToken();
 
-  const resposta = await fetch("/api/playbook/uploads", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify(dados)
-  });
+  let resposta;
+
+  try {
+    resposta = await fetch("/api/playbook/uploads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(dados)
+    });
+  } catch (erro) {
+    console.error("Falha de comunicação com a API:", erro);
+    throw new Error(
+      "Não foi possível contactar a API da KlikPay. Verifica a ligação ou a rota /api/playbook/uploads."
+    );
+  }
 
   const texto = await resposta.text();
   let resultado;
@@ -503,7 +512,7 @@ async function enviarParaPlaybook(arquivo, tipo) {
     `A preparar ${tipo === "pdf" ? "o PDF" : "a imagem"} no Playbook...`
   );
 
-  // 1. PREPARAR
+  // 1. PREPARAR ENVIO
 
   const preparacao = await chamarPlaybook({
     acao: "prepare",
@@ -514,8 +523,23 @@ async function enviarParaPlaybook(arquivo, tipo) {
 
   const dados = preparacao.upload;
 
-  if (!dados?.signed_gcs_id || !dados?.storage_provider) {
-    throw new Error("O Playbook não devolveu os dados de envio necessários.");
+  if (!dados?.storage_provider) {
+    throw new Error("O Playbook não indicou o armazenamento.");
+  }
+
+  if (
+    dados.storage_provider === "gcs" &&
+    !dados.signed_gcs_id
+  ) {
+    throw new Error("O Playbook não forneceu o identificador GCS.");
+  }
+
+  if (
+    dados.storage_provider === "backblaze" &&
+    dados.multipart_upload_id &&
+    (!Array.isArray(dados.parts) || !dados.parts.length)
+  ) {
+    throw new Error("O Playbook não forneceu as partes do envio.");
   }
 
   const extensao = dados.file_extension
@@ -528,11 +552,11 @@ async function enviarParaPlaybook(arquivo, tipo) {
 
   const metadados = dados.encrypted_organization_metadata;
 
-  // 2. TRANSFERIR OS BYTES DIRETAMENTE
+  // 2. TRANSFERIR OS FICHEIROS
 
   if (dados.storage_provider === "gcs") {
     if (!dados.upload_url) {
-      throw new Error("O Playbook não forneceu o endereço de envio.");
+      throw new Error("O Playbook não forneceu o endereço de envio GCS.");
     }
 
     const headersInicio = {
@@ -552,13 +576,24 @@ async function enviarParaPlaybook(arquivo, tipo) {
 
     mostrarMensagem("A iniciar o envio direto para o armazenamento...");
 
-    const inicio = await fetch(dados.upload_url, {
-      method: "POST",
-      headers: headersInicio
-    });
+    let inicio;
+
+    try {
+      inicio = await fetch(dados.upload_url, {
+        method: "POST",
+        headers: headersInicio
+      });
+    } catch (erro) {
+      console.error("Erro ao iniciar GCS:", erro);
+      throw new Error(
+        "Falha de ligação ao armazenamento GCS. Verifica a comunicação do navegador com o Playbook."
+      );
+    }
 
     if (!inicio.ok) {
-      throw new Error("Não foi possível iniciar o envio.");
+      throw new Error(
+        `Não foi possível iniciar o envio GCS (HTTP ${inicio.status}).`
+      );
     }
 
     const enderecoSessao = inicio.headers.get("Location");
@@ -569,20 +604,33 @@ async function enviarParaPlaybook(arquivo, tipo) {
 
     mostrarMensagem("A enviar o ficheiro diretamente para o Playbook...");
 
-    const envio = await fetch(enderecoSessao, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "text/plain",
-        "Content-Range": `bytes 0-${arquivo.size - 1}/${arquivo.size}`
-      },
-      body: arquivo
-    });
+    let envio;
+
+    try {
+      envio = await fetch(enderecoSessao, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "text/plain",
+          "Content-Range": `bytes 0-${arquivo.size - 1}/${arquivo.size}`
+        },
+        body: arquivo
+      });
+    } catch (erro) {
+      console.error("Erro na transferência GCS:", erro);
+      throw new Error(
+        "Falha de ligação durante a transferência do ficheiro para o armazenamento GCS."
+      );
+    }
 
     if (!envio.ok) {
-      throw new Error("Falha ao transferir o ficheiro para o armazenamento.");
+      throw new Error(
+        `Falha ao transferir o ficheiro para o armazenamento GCS (HTTP ${envio.status}).`
+      );
     }
 
   } else if (dados.storage_provider === "backblaze") {
+
+    // BACKBLAZE MULTIPART
 
     if (dados.multipart_upload_id && Array.isArray(dados.parts)) {
       if (!dados.part_size || !dados.parts.length) {
@@ -605,17 +653,31 @@ async function enviarParaPlaybook(arquivo, tipo) {
           `A enviar parte ${i + 1} de ${dados.parts.length}...`
         );
 
-        const respostaParte = await fetch(parte.url, {
-          method: "PUT",
-          body: pedaco
-        });
+        let respostaParte;
+
+        try {
+          respostaParte = await fetch(parte.url, {
+            method: "PUT",
+            body: pedaco
+          });
+        } catch (erro) {
+          console.error("Erro na parte Backblaze:", erro);
+          throw new Error(
+            `Falha de ligação ao enviar a parte ${i + 1} do ficheiro.`
+          );
+        }
 
         if (!respostaParte.ok) {
-          throw new Error(`Falha ao enviar a parte ${i + 1} do ficheiro.`);
+          throw new Error(
+            `Falha ao enviar a parte ${i + 1} do ficheiro (HTTP ${respostaParte.status}).`
+          );
         }
       }
 
     } else {
+
+      // BACKBLAZE ENVIO SIMPLES
+
       if (!dados.upload_url) {
         throw new Error("O Playbook não forneceu o endereço de envio.");
       }
@@ -636,35 +698,52 @@ async function enviarParaPlaybook(arquivo, tipo) {
 
       mostrarMensagem("A enviar o ficheiro diretamente para o Playbook...");
 
-      const envio = await fetch(dados.upload_url, {
-        method: "PUT",
-        headers: headersEnvio,
-        body: arquivo
-      });
+      let envio;
+
+      try {
+        envio = await fetch(dados.upload_url, {
+          method: "PUT",
+          headers: headersEnvio,
+          body: arquivo
+        });
+      } catch (erro) {
+        console.error("Erro Backblaze:", erro);
+        throw new Error(
+          "Falha de ligação ao armazenamento Backblaze."
+        );
+      }
 
       if (!envio.ok) {
-        throw new Error("Falha ao transferir o ficheiro para o armazenamento.");
+        throw new Error(
+          `Falha ao transferir o ficheiro para o armazenamento (HTTP ${envio.status}).`
+        );
       }
     }
 
   } else {
-    throw new Error("O armazenamento indicado pelo Playbook não é reconhecido.");
+    throw new Error(
+      "O armazenamento indicado pelo Playbook não é reconhecido."
+    );
   }
 
-  // 3. CONCLUIR
+  // 3. CONCLUIR ENVIO
 
   mostrarMensagem("A confirmar o ficheiro no Playbook...");
 
-  const conclusao = await chamarPlaybook({
+  const dadosConclusao = {
     acao: "complete",
-    signed_gcs_id: dados.signed_gcs_id,
+    ...(dados.signed_gcs_id
+      ? { signed_gcs_id: dados.signed_gcs_id }
+      : {}),
     ...(dados.multipart_upload_id
       ? { multipart_upload_id: dados.multipart_upload_id }
       : {}),
     title: arquivo.name,
     media_type: mediaType,
     size: arquivo.size
-  });
+  };
+
+  const conclusao = await chamarPlaybook(dadosConclusao);
 
   const asset = conclusao.asset || conclusao.imagem;
 
@@ -754,14 +833,14 @@ form.addEventListener("submit", async (event) => {
   botaoPublicar.textContent = "A publicar produto...";
 
   try {
-    // IMAGEM NO PLAYBOOK
+    // ENVIAR IMAGEM
 
     const resultadoImagem = await enviarParaPlaybook(
       imagemSelecionada,
       "imagem"
     );
 
-    // PDF NO PLAYBOOK
+    // ENVIAR PDF
 
     const resultadoPDF = await enviarParaPlaybook(
       ficheiroSelecionado,
