@@ -607,13 +607,16 @@ async function enviarParaPlaybook(arquivo, tipo) {
     let envio;
 
     try {
-      envio = await fetch(enderecoSessao, {
+      
+envio = await fetch(enderecoSessao, {
   method: "PUT",
   headers: {
-    "Content-Type": mediaType
+    "Content-Type": "text/plain",
+    "Content-Range": `bytes 0-${arquivo.size - 1}/${arquivo.size}`
   },
   body: arquivo
 });
+
     } catch (erro) {
       console.error("Erro na transferência GCS:", erro);
       throw new Error(
