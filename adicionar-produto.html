@@ -825,6 +825,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // CHAMAR O BACKEND PLAYBOOK
+// CORRIGIDO: LER A RESPOSTA ORIGINAL PARA IDENTIFICAR ERROS
 
 async function chamarPlaybook(dados) {
   const token = await utilizadorAtual.getIdToken();
@@ -838,12 +839,18 @@ async function chamarPlaybook(dados) {
     body: JSON.stringify(dados)
   });
 
+  const texto = await resposta.text();
+
   let resultado;
 
   try {
-    resultado = await resposta.json();
+    resultado = JSON.parse(texto);
   } catch {
-    throw new Error("O servidor do Playbook não respondeu corretamente.");
+    console.error("Resposta original do Playbook:", texto);
+
+    throw new Error(
+      `Erro na API do Playbook (HTTP ${resposta.status}). Resposta: ${texto.slice(0, 300)}`
+    );
   }
 
   if (!resposta.ok || !resultado.sucesso) {
@@ -1236,4 +1243,3 @@ form.addEventListener("submit", async (event) => {
 
 </body>
 </html>
-
