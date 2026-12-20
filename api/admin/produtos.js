@@ -1,9 +1,6 @@
 
 import admin from "firebase-admin";
 
-const PLAYBOOK_API = "https://api.playbook.com/v1";
-const ORGANIZACAO = "klikpay";
-
 function iniciarFirebase() {
   if (admin.apps.length) return admin.app();
 
@@ -36,32 +33,6 @@ async function autenticarAdministrador(req) {
   return utilizador;
 }
 
-async function obterImagem(imagemToken) {
-  const token = process.env.PLAYBOOK_API_TOKEN;
-
-  if (!token) {
-    throw new Error("PLAYBOOK_CONFIG_ERROR");
-  }
-
-  const resposta = await fetch(
-    `${PLAYBOOK_API}/${ORGANIZACAO}/assets/${encodeURIComponent(imagemToken)}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json"
-      }
-    }
-  );
-
-  const resultado = await resposta.json();
-
-  if (!resposta.ok || !resultado.data?.display_url) {
-    throw new Error("IMAGE_ERROR");
-  }
-
-  return resultado.data.display_url;
-}
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -72,7 +43,6 @@ export default async function handler(req, res) {
 
   try {
     const administrador = await autenticarAdministrador(req);
-
     const db = admin.firestore();
 
     const { acao } = req.body || {};
@@ -94,11 +64,18 @@ export default async function handler(req, res) {
           descricao: dados.descricao || "",
           categoria: dados.categoria || "",
           preco: dados.preco || 0,
-          imagemToken: dados.imagemToken || "",
+
+          imagemUrl: dados.imagemUrl || "",
           imagemNome: dados.imagemNome || "",
+
+          // Compatibilidade com o painel antigo
+          imagemToken: dados.imagemUrl || "",
+
           vendedorId: dados.vendedorId || "",
           vendedorEmail: dados.vendedorEmail || "",
+
           criadoEm: dados.criadoEm?.toDate?.()?.toISOString() || null,
+
           afiliacaoAtiva: dados.afiliacaoAtiva === true,
           comissao: dados.comissao || 0
         };
@@ -114,11 +91,14 @@ export default async function handler(req, res) {
       });
     }
 
-    // CARREGAR IMAGEM PARA ANÁLISE
+    // CARREGAR IMAGEM DO MEGA PARA ANÁLISE
     if (acao === "imagem") {
       const { produtoId } = req.body || {};
 
-      if (typeof produtoId !== "string" || !produtoId.trim()) {
+      if (
+        typeof produtoId !== "string" ||
+        !produtoId.trim()
+      ) {
         return res.status(400).json({
           sucesso: false,
           erro: "Produto inválido."
@@ -139,18 +119,16 @@ export default async function handler(req, res) {
 
       const produto = documento.data();
 
-      if (!produto.imagemToken) {
+      if (!produto.imagemUrl) {
         return res.status(404).json({
           sucesso: false,
-          erro: "Este produto não tem imagem."
+          erro: "Este produto não tem imagem disponível."
         });
       }
 
-      const imagem = await obterImagem(produto.imagemToken);
-
       return res.status(200).json({
         sucesso: true,
-        imagem
+        imagem: produto.imagemUrl
       });
     }
 
@@ -212,7 +190,8 @@ export default async function handler(req, res) {
 
       const atualizacao = {
         estado: decisao,
-        analisadoEm: admin.firestore.FieldValue.serverTimestamp(),
+        analisadoEm:
+          admin.firestore.FieldValue.serverTimestamp(),
         analisadoPor: administrador.uid,
         administradorEmail: administrador.email || ""
       };
@@ -253,7 +232,10 @@ export default async function handler(req, res) {
     });
 
   } catch (erro) {
-    console.error("Erro na administração de produtos:", erro);
+    console.error(
+      "Erro na administração de produtos:",
+      erro
+    );
 
     if (erro.message === "AUTH_REQUIRED") {
       return res.status(401).json({
@@ -275,4 +257,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
