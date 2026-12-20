@@ -48,14 +48,21 @@ function obterTokenPlaybook() {
   return token;
 }
 
+function obterParametros(req) {
+  const url = new URL(
+    req.url,
+    `https://${req.headers.host || "localhost"}`
+  );
+
+  return url.searchParams;
+}
+
 function validarFicheiro(tipo, tamanho) {
   if (
     typeof tipo !== "string" ||
     !Number.isInteger(tamanho) ||
     tamanho <= 0
-  ) {
-    return false;
-  }
+  ) return false;
 
   if (tipo.startsWith("image/")) {
     return tamanho <= LIMITE_IMAGEM;
@@ -66,18 +73,6 @@ function validarFicheiro(tipo, tamanho) {
   }
 
   return false;
-}
-
-function mensagemLimite(tipo) {
-  if (tipo === "application/pdf") {
-    return "O PDF não pode ultrapassar 4 MB.";
-  }
-
-  if (tipo?.startsWith("image/")) {
-    return "A imagem não pode ultrapassar 4 MB.";
-  }
-
-  return "Formato não permitido. Envia uma imagem ou PDF.";
 }
 
 async function lerCorpo(req, limite) {
@@ -95,15 +90,6 @@ async function lerCorpo(req, limite) {
   }
 
   return Buffer.concat(partes);
-}
-
-function obterParametros(req) {
-  const url = new URL(
-    req.url,
-    `https://${req.headers.host || "localhost"}`
-  );
-
-  return url.searchParams;
 }
 
 async function lerResposta(resposta) {
@@ -135,7 +121,12 @@ async function playbookPOST(token, endpoint, dados) {
   const resultado = await lerResposta(resposta);
 
   if (!resposta.ok) {
-    console.error("Erro Playbook:", resultado);
+    console.error(
+      `Playbook ${endpoint}:`,
+      resposta.status,
+      resultado
+    );
+
     throw new Error("PLAYBOOK_ERROR");
   }
 
@@ -157,20 +148,18 @@ async function playbookGET(token, assetToken) {
   const resultado = await lerResposta(resposta);
 
   if (!resposta.ok) {
-    console.error("Erro Playbook:", resultado);
+    console.error("Playbook GET:", resposta.status, resultado);
     throw new Error("PLAYBOOK_ERROR");
   }
 
   return resultado.data;
 }
 
-// Envia o ficheiro do Vercel para o GCS do Playbook.
+// TRANSFERÊNCIA PARA O PLAYBOOK
+
 async function enviarParaPlaybook(dados, ficheiro, tipo) {
-  if (
-    !dados?.upload_url ||
-    !dados?.signed_gcs_id
-  ) {
-    console.error("Resposta prepare inválida:", dados);
+  if (!dados?.upload_url || !dados?.signed_gcs_id) {
+    console.error("Resposta upload_prepare:", dados);
     throw new Error("UPLOAD_PREPARE_INVALIDO");
   }
 
@@ -181,16 +170,17 @@ async function enviarParaPlaybook(dados, ficheiro, tipo) {
     throw new Error("STORAGE_NAO_SUPORTADO");
   }
 
-  // Primeira fase: iniciar sessão de transferência.
   const headersInicio = {
     "x-goog-resumable": "start",
     "Content-Type": tipo
   };
 
-  // Repetir exatamente os metadados assinados pelo Playbook.
-  if (dados.extension) {
-    headersInicio["x-goog-meta-extension"] =
-      dados.extension;
+  const extensao =
+    dados.file_extension ||
+    dados.extension;
+
+  if (extensao) {
+    headersInicio["x-goog-meta-extension"] = extensao;
   }
 
   if (dados.encrypted_organization_metadata) {
@@ -207,7 +197,7 @@ async function enviarParaPlaybook(dados, ficheiro, tipo) {
 
   if (!inicio.ok) {
     console.error(
-      "Falha ao iniciar GCS:",
+      "Erro ao iniciar transferência GCS:",
       inicio.status,
       await inicio.text()
     );
@@ -221,19 +211,17 @@ async function enviarParaPlaybook(dados, ficheiro, tipo) {
     throw new Error("GCS_SESSAO_NAO_ENCONTRADA");
   }
 
-  // Segunda fase: enviar os bytes do ficheiro.
   const envio = await fetch(enderecoSessao, {
     method: "PUT",
     headers: {
-      "Content-Type": "text/plain",
-      "Content-Range": `bytes 0-${ficheiro.length - 1}/${ficheiro.length}`
+      "Content-Type": tipo
     },
     body: ficheiro
   });
 
   if (!envio.ok) {
     console.error(
-      "Falha ao enviar ficheiro:",
+      "Erro ao transferir ficheiro:",
       envio.status,
       await envio.text()
     );
@@ -242,7 +230,8 @@ async function enviarParaPlaybook(dados, ficheiro, tipo) {
   }
 }
 
-// Upload completo numa única chamada ao Vercel.
+// UPLOAD
+
 async function fazerUpload(req, res) {
   await autenticar(req);
 
@@ -269,37 +258,36 @@ async function fazerUpload(req, res) {
 
   if (!validarFicheiro(media_type, ficheiro.length)) {
     return res.status(400).json({
-      erro: mensagemLimite(media_type)
+      erro: "O ficheiro ultrapassa o limite de 4 MB."
     });
   }
 
   const token = obterTokenPlaybook();
 
-  // 1. Preparar o upload.
+  const titulo = title.trim().slice(0, 200);
+
   const dados = await playbookPOST(
     token,
     "upload_prepare",
     {
-      title: title.trim().slice(0, 200),
+      title: titulo,
       media_type,
       size: ficheiro.length
     }
   );
 
-  // 2. Transferir o ficheiro pelo servidor Vercel.
   await enviarParaPlaybook(
     dados,
     ficheiro,
     media_type
   );
 
-  // 3. Confirmar o ficheiro no Playbook.
   const concluido = await playbookPOST(
     token,
     "upload_complete",
     {
       signed_gcs_id: dados.signed_gcs_id,
-      title: title.trim().slice(0, 200),
+      title: titulo,
       media_type,
       size: ficheiro.length,
       collection_token: PASTA_PRODUTOS
@@ -307,7 +295,7 @@ async function fazerUpload(req, res) {
   );
 
   if (!concluido?.token) {
-    console.error("Conclusão inválida:", concluido);
+    console.error("Resposta upload_complete:", concluido);
     throw new Error("UPLOAD_COMPLETION_INVALIDO");
   }
 
@@ -319,6 +307,8 @@ async function fazerUpload(req, res) {
     }
   });
 }
+
+// OBTER IMAGEM PÚBLICA DO PRODUTO
 
 async function obterImagemPublica(produtoId) {
   if (
@@ -360,6 +350,8 @@ async function obterImagemPublica(produtoId) {
   };
 }
 
+// HANDLER PRINCIPAL
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -371,10 +363,11 @@ export default async function handler(req, res) {
     const parametros = obterParametros(req);
     const acao = parametros.get("acao");
 
-    // Consulta pública da imagem do produto.
     if (acao === "get") {
       const corpo = await lerCorpo(req, 64 * 1024);
-      const dados = JSON.parse(corpo.toString("utf8") || "{}");
+      const dados = JSON.parse(
+        corpo.toString("utf8") || "{}"
+      );
 
       const imagem = await obterImagemPublica(
         dados.produtoId
@@ -386,7 +379,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Upload completo numa única chamada.
     if (acao === "upload") {
       return await fazerUpload(req, res);
     }
@@ -418,7 +410,7 @@ export default async function handler(req, res) {
 
     if (erro.message === "PLAYBOOK_ERROR") {
       return res.status(502).json({
-        erro: "O Playbook recusou a operação."
+        erro: "O Playbook recusou a operação. Consulta os registos da função."
       });
     }
 
