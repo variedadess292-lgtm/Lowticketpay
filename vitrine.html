@@ -5,10 +5,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#030a12">
-
   <title>Vitrine | KlikPay</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <style>
+    :root {
+      --fundo: #030a12;
+      --painel: #0b1420;
+      --painel-claro: #101d2b;
+      --borda: #263746;
+      --destaque: #c0c0c0;
+      --texto: #ffffff;
+      --texto-secundario: #91a0ae;
+      --verde: #19c994;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -16,15 +30,15 @@
     }
 
     body {
-      font-family: Arial, sans-serif;
-      background: #030a12;
-      color: #fff;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
       min-height: 100vh;
     }
 
     header {
-      background: #071421;
-      border-bottom: 1px solid #172b3d;
+      background: #07111d;
+      border-bottom: 1px solid var(--borda);
       padding: 17px 5%;
       display: flex;
       justify-content: space-between;
@@ -35,8 +49,9 @@
 
     .logo {
       font-size: 25px;
-      font-weight: bold;
-      color: #19d6a0;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--destaque);
     }
 
     .logo span {
@@ -44,34 +59,54 @@
     }
 
     header a {
-      color: #fff;
+      color: var(--texto-secundario);
       text-decoration: none;
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: .2s;
+    }
+
+    header a:hover {
+      color: var(--destaque);
     }
 
     .hero {
-      padding: 45px 20px 30px;
+      padding: 52px 20px 35px;
       text-align: center;
+    }
+
+    .etiqueta {
+      display: inline-block;
+      color: var(--destaque);
+      background: #172331;
+      border: 1px solid #314253;
+      border-radius: 30px;
+      padding: 7px 13px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 17px;
     }
 
     .hero h1 {
       font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -1px;
       margin-bottom: 12px;
     }
 
     .hero h1 span {
-      color: #19d6a0;
+      color: var(--destaque);
     }
 
     .hero p {
-      color: #a9bac8;
-      font-size: 14px;
-      line-height: 1.6;
+      color: var(--texto-secundario);
+      font-size: 13px;
+      line-height: 1.8;
     }
 
     .filtros {
       max-width: 1050px;
-      margin: 10px auto 30px;
+      margin: 10px auto 32px;
       padding: 0 18px;
       display: flex;
       gap: 12px;
@@ -82,27 +117,45 @@
       flex: 1;
       min-width: 150px;
       padding: 14px;
-      border: 1px solid #263c50;
+      border: 1px solid var(--borda);
       border-radius: 9px;
-      background: #0b1b2a;
+      background: var(--painel);
       color: white;
       outline: none;
-      font-size: 14px;
+      font-family: inherit;
+      font-size: 13px;
     }
 
     input:focus, select:focus {
-      border-color: #19d6a0;
+      border-color: var(--destaque);
+    }
+
+    input::placeholder {
+      color: #718293;
+    }
+
+    select option {
+      background: var(--painel);
+      color: white;
     }
 
     .container {
       max-width: 1150px;
-      padding: 0 18px 50px;
+      padding: 0 18px 55px;
       margin: auto;
     }
 
-    .titulo-secao {
-      font-size: 20px;
+    .cabecalho-secao {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       margin-bottom: 20px;
+    }
+
+    .titulo-secao {
+      font-size: 19px;
+      font-weight: 700;
     }
 
     .produtos {
@@ -112,8 +165,8 @@
     }
 
     .produto {
-      background: #0b1b2a;
-      border: 1px solid #1a3044;
+      background: var(--painel);
+      border: 1px solid var(--borda);
       border-radius: 13px;
       overflow: hidden;
       transition: .2s;
@@ -121,25 +174,31 @@
 
     .produto:hover {
       transform: translateY(-3px);
-      border-color: #19d6a0;
+      border-color: #657585;
+    }
+
+    .imagem-container {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      background: var(--painel-claro);
+      overflow: hidden;
     }
 
     .produto img {
       width: 100%;
-      height: 190px;
+      height: 100%;
       object-fit: cover;
-      background: #132536;
       display: block;
     }
 
     .sem-imagem {
-      height: 190px;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #132536;
-      color: #8195a8;
-      font-size: 14px;
+      color: #81909e;
+      font-size: 12px;
     }
 
     .produto-info {
@@ -147,30 +206,32 @@
     }
 
     .categoria {
-      color: #19d6a0;
-      font-size: 11px;
+      color: var(--destaque);
+      font-size: 10px;
       text-transform: uppercase;
-      font-weight: bold;
+      font-weight: 800;
+      letter-spacing: .7px;
     }
 
     .produto h3 {
-      font-size: 17px;
+      font-size: 16px;
+      font-weight: 700;
       margin: 9px 0;
       overflow-wrap: anywhere;
     }
 
     .descricao {
-      color: #a9bac8;
-      font-size: 13px;
-      line-height: 1.5;
+      color: var(--texto-secundario);
+      font-size: 12px;
+      line-height: 1.6;
       min-height: 39px;
       overflow-wrap: anywhere;
     }
 
     .preco {
-      color: #19d6a0;
-      font-size: 21px;
-      font-weight: bold;
+      color: var(--destaque);
+      font-size: 20px;
+      font-weight: 800;
       margin: 15px 0;
     }
 
@@ -182,23 +243,35 @@
 
     button {
       width: 100%;
-      border: none;
       border-radius: 8px;
       padding: 13px;
-      font-weight: bold;
-      font-size: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
+      transition: .2s;
     }
 
     .comprar {
-      background: #19d6a0;
-      color: #03120e;
+      background: var(--destaque);
+      color: #07111d;
+      border: 1px solid var(--destaque);
+    }
+
+    .comprar:hover {
+      background: #fff;
+      border-color: #fff;
     }
 
     .afiliar {
       background: transparent;
-      border: 1px solid #19d6a0;
-      color: #19d6a0;
+      border: 1px solid #657585;
+      color: var(--destaque);
+    }
+
+    .afiliar:hover {
+      background: #172331;
+      border-color: var(--destaque);
     }
 
     button:disabled {
@@ -208,23 +281,28 @@
 
     .mensagem {
       text-align: center;
-      padding: 35px 15px;
-      color: #a9bac8;
+      padding: 40px 15px;
+      color: var(--texto-secundario);
       grid-column: 1 / -1;
-      line-height: 1.6;
+      line-height: 1.8;
+      font-size: 13px;
     }
 
     .rodape {
-      border-top: 1px solid #172b3d;
+      border-top: 1px solid var(--borda);
       text-align: center;
       padding: 25px;
-      color: #8195a8;
-      font-size: 12px;
+      color: #718293;
+      font-size: 11px;
     }
 
     @media (max-width: 500px) {
+      .hero {
+        padding-top: 40px;
+      }
+
       .hero h1 {
-        font-size: 26px;
+        font-size: 25px;
       }
 
       .produtos {
@@ -232,7 +310,7 @@
         gap: 11px;
       }
 
-      .produto img, .sem-imagem {
+      .imagem-container {
         height: 135px;
       }
 
@@ -241,11 +319,11 @@
       }
 
       .produto h3 {
-        font-size: 14px;
+        font-size: 13px;
       }
 
       .descricao {
-        font-size: 12px;
+        font-size: 11px;
       }
 
       .preco {
@@ -254,7 +332,7 @@
 
       button {
         padding: 11px 7px;
-        font-size: 12px;
+        font-size: 11px;
       }
     }
   </style>
@@ -268,8 +346,9 @@
 </header>
 
 <section class="hero">
+  <div class="etiqueta">MERCADO DIGITAL KLIKPAY</div>
   <h1>Descubra a nossa <span>vitrine</span></h1>
-  <p>Encontre produtos digitais e comece a ganhar comissões como afiliado.</p>
+  <p>Encontre produtos digitais, compre e ganhe comissões como afiliado.</p>
 </section>
 
 <section class="filtros">
@@ -285,7 +364,9 @@
 </section>
 
 <main class="container">
-  <h2 class="titulo-secao">Produtos disponíveis</h2>
+  <div class="cabecalho-secao">
+    <h2 class="titulo-secao">Produtos disponíveis</h2>
+  </div>
 
   <div class="produtos" id="listaProdutos">
     <div class="mensagem">A carregar produtos...</div>
@@ -333,6 +414,65 @@
     return Number(valor || 0).toLocaleString("pt-MZ") + " MT";
   }
 
+  async function obterImagemPlaybook(produto) {
+    if (!produto.imagemToken) return null;
+
+    try {
+      const resposta = await fetch("/api/playbook/uploads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          acao: "get",
+          produtoId: produto.id
+        })
+      });
+
+      const resultado = await resposta.json();
+
+      if (!resposta.ok || !resultado.sucesso) {
+        throw new Error(resultado.erro || "Não foi possível obter a imagem.");
+      }
+
+      return resultado.imagem?.display_url || null;
+
+    } catch (erro) {
+      console.error("Erro ao carregar imagem:", erro);
+      return null;
+    }
+  }
+
+  async function carregarImagens() {
+    const imagens = document.querySelectorAll("[data-imagem-produto]");
+
+    for (const elemento of imagens) {
+      const produto = produtos.find(
+        p => p.id === elemento.dataset.imagemProduto
+      );
+
+      if (!produto) continue;
+
+      const url = await obterImagemPlaybook(produto);
+
+      if (url) {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = produto.nome || "Imagem do produto";
+        img.loading = "lazy";
+
+        img.onerror = () => {
+          elemento.innerHTML = '<div class="sem-imagem">Imagem indisponível</div>';
+        };
+
+        elemento.innerHTML = "";
+        elemento.appendChild(img);
+      } else {
+        elemento.innerHTML = '<div class="sem-imagem">Sem imagem</div>';
+      }
+    }
+  }
+
   async function carregarProdutos() {
     try {
       const consulta = query(
@@ -364,9 +504,7 @@
   function carregarCategorias() {
     const categorias = [
       ...new Set(
-        produtos
-          .map(p => p.categoria)
-          .filter(Boolean)
+        produtos.map(p => p.categoria).filter(Boolean)
       )
     ];
 
@@ -386,9 +524,11 @@
     const categoria = categoriaFiltro.value;
 
     const filtrados = produtos.filter(produto => {
+      const nome = (produto.nome || "").toLowerCase();
+      const descricao = (produto.descricao || "").toLowerCase();
+
       const correspondePesquisa =
-        (produto.nome || "").toLowerCase().includes(termo) ||
-        (produto.descricao || "").toLowerCase().includes(termo);
+        nome.includes(termo) || descricao.includes(termo);
 
       const correspondeCategoria =
         !categoria || produto.categoria === categoria;
@@ -406,20 +546,6 @@
     }
 
     listaProdutos.innerHTML = filtrados.map(produto => {
-      const imagem = produto.imagemURL
-        ? `
-          <img
-            src="${escapar(produto.imagemURL)}"
-            alt="${escapar(produto.nome)}"
-            loading="lazy"
-            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-          >
-          <div class="sem-imagem" style="display:none">
-            Imagem indisponível
-          </div>
-        `
-        : `<div class="sem-imagem">Sem imagem</div>`;
-
       const afiliacao = produto.afiliacaoAtiva === true
         ? `
           <button
@@ -434,7 +560,12 @@
 
       return `
         <article class="produto">
-          ${imagem}
+          <div
+            class="imagem-container"
+            data-imagem-produto="${escapar(produto.id)}"
+          >
+            <div class="sem-imagem">A carregar imagem...</div>
+          </div>
 
           <div class="produto-info">
             <div class="categoria">
@@ -466,6 +597,8 @@
         </article>
       `;
     }).join("");
+
+    carregarImagens();
   }
 
   async function solicitarAfiliacao(produto) {
@@ -485,23 +618,23 @@
       return;
     }
 
-    try {
-      const botao = document.querySelector(
-        `[data-acao="afiliar"][data-id="${produto.id}"]`
-      );
+    const botao = document.querySelector(
+      `[data-acao="afiliar"][data-id="${produto.id}"]`
+    );
 
+    try {
       if (botao) {
         botao.disabled = true;
         botao.textContent = "A enviar...";
       }
 
-      const afiliacoes = query(
+      const consulta = query(
         collection(db, "afiliacoes"),
         where("produtoId", "==", produto.id),
         where("afiliadoId", "==", utilizadorAtual.uid)
       );
 
-      const existentes = await getDocs(afiliacoes);
+      const existentes = await getDocs(consulta);
 
       if (!existentes.empty) {
         alert("Já existe um pedido de afiliação para este produto.");
@@ -523,11 +656,8 @@
     } catch (erro) {
       console.error("Erro na afiliação:", erro);
       alert("Não foi possível enviar o pedido de afiliação.");
-    } finally {
-      const botao = document.querySelector(
-        `[data-acao="afiliar"][data-id="${produto.id}"]`
-      );
 
+    } finally {
       if (botao) {
         botao.disabled = false;
         botao.textContent = "Ser afiliado";
