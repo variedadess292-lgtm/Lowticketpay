@@ -5,10 +5,11 @@ const PLAYBOOK_API = "https://api.playbook.com/v1";
 const ORGANIZACAO = "klikpay";
 const PASTA_PRODUTOS = "Hu3CLTvmHHUM6cqZXA5axsLa";
 
+const LIMITE_IMAGEM = 4 * 1024 * 1024;
+const LIMITE_PDF = 20 * 1024 * 1024;
+
 function iniciarFirebase() {
-  if (admin.apps.length) {
-    return admin.app();
-  }
+  if (admin.apps.length) return admin.app();
 
   const credenciais = JSON.parse(
     process.env.FIREBASE_SERVICE_ACCOUNT
@@ -28,9 +29,51 @@ async function autenticar(req) {
 
   iniciarFirebase();
 
-  return admin.auth().verifyIdToken(
-    autorizacao.substring(7)
-  );
+  const token = autorizacao.substring(7);
+
+  return admin.auth().verifyIdToken(token);
+}
+
+function validarFicheiro(media_type, size) {
+  if (
+    typeof media_type !== "string" ||
+    !Number.isInteger(size) ||
+    size <= 0
+  ) {
+    return false;
+  }
+
+  if (media_type.startsWith("image/")) {
+    return size <= LIMITE_IMAGEM;
+  }
+
+  if (media_type === "application/pdf") {
+    return size <= LIMITE_PDF;
+  }
+
+  return false;
+}
+
+function mensagemLimite(media_type) {
+  if (media_type === "application/pdf") {
+    return "O PDF não pode ultrapassar 20 MB.";
+  }
+
+  if (media_type?.startsWith("image/")) {
+    return "A imagem não pode ultrapassar 4 MB.";
+  }
+
+  return "Formato de ficheiro não permitido. Envia uma imagem ou um PDF.";
+}
+
+async function lerResposta(resposta) {
+  const texto = await resposta.text();
+
+  try {
+    return texto ? JSON.parse(texto) : {};
+  } catch {
+    return { mensagem: texto };
+  }
 }
 
 async function playbookPOST(token, endpoint, dados) {
@@ -49,7 +92,7 @@ async function playbookPOST(token, endpoint, dados) {
     }
   );
 
-  const resultado = await resposta.json();
+  const resultado = await lerResposta(resposta);
 
   if (!resposta.ok) {
     console.error("Erro Playbook:", resultado);
@@ -71,7 +114,7 @@ async function playbookGET(token, assetToken) {
     }
   );
 
-  const resultado = await resposta.json();
+  const resultado = await lerResposta(resposta);
 
   if (!resposta.ok) {
     console.error("Erro Playbook:", resultado);
@@ -81,36 +124,21 @@ async function playbookGET(token, assetToken) {
   return resultado.data;
 }
 
-function ficheiroPermitido(media_type) {
-  return (
-    typeof media_type === "string" &&
-    (
-      media_type.startsWith("image/") ||
-      media_type === "application/pdf"
-    )
-  );
-}
-
-function tamanhoValido(size) {
-  return (
-    Number.isSafeInteger(size) &&
-    size > 0
-  );
-}
-
-// Consulta pública das imagens de produtos ativos.
+// Consulta pública da imagem de um produto ativo
 async function obterImagemPublica(produtoId) {
-  iniciarFirebase();
-
   if (
     typeof produtoId !== "string" ||
-    !/^[a-zA-Z0-9_-]{1,150}$/.test(produtoId)
+    !produtoId.trim() ||
+    produtoId.length > 150
   ) {
     throw new Error("PRODUTO_INVALIDO");
   }
 
-  const documento = await admin
-    .firestore()
+  iniciarFirebase();
+
+  const db = admin.firestore();
+
+  const documento = await db
     .collection("produtos")
     .doc(produtoId)
     .get();
@@ -125,17 +153,14 @@ async function obterImagemPublica(produtoId) {
     throw new Error("PRODUTO_INDISPONIVEL");
   }
 
-  if (
-    typeof produto.imagemToken !== "string" ||
-    !produto.imagemToken.trim()
-  ) {
+  if (!produto.imagemToken) {
     throw new Error("IMAGEM_NAO_ENCONTRADA");
   }
 
   const token = process.env.PLAYBOOK_API_TOKEN;
 
   if (!token) {
-    throw new Error("PLAYBOOK_CONFIG_ERROR");
+    throw new Error("PLAYBOOK_CONFIG");
   }
 
   const imagem = await playbookGET(
@@ -143,14 +168,8 @@ async function obterImagemPublica(produtoId) {
     produto.imagemToken
   );
 
-  if (!imagem?.display_url) {
-    throw new Error("IMAGEM_INDISPONIVEL");
-  }
-
   return {
-    token: imagem.token,
-    display_url: imagem.display_url,
-    media_type: imagem.media_type
+    display_url: imagem.display_url || imagem.url || null
   };
 }
 
@@ -164,6 +183,7 @@ export default async function handler(req, res) {
   try {
     const { acao } = req.body || {};
 
+    // Consulta pública de imagem
     if (acao === "get") {
       const imagem = await obterImagemPublica(
         req.body?.produtoId
@@ -175,6 +195,7 @@ export default async function handler(req, res) {
       });
     }
 
+    // Autenticação obrigatória para enviar ficheiros
     await autenticar(req);
 
     const token = process.env.PLAYBOOK_API_TOKEN;
@@ -185,22 +206,19 @@ export default async function handler(req, res) {
       });
     }
 
-    // PREPARAR ENVIO
+    // Preparar envio
     if (acao === "prepare") {
-      const {
-        title,
-        media_type,
-        size
-      } = req.body || {};
+      const { title, media_type, size } = req.body || {};
 
-      if (
-        typeof title !== "string" ||
-        !title.trim() ||
-        !ficheiroPermitido(media_type) ||
-        !tamanhoValido(size)
-      ) {
+      if (!validarFicheiro(media_type, size)) {
         return res.status(400).json({
-          erro: "Ficheiro inválido. Envia uma imagem ou um PDF válido."
+          erro: mensagemLimite(media_type)
+        });
+      }
+
+      if (typeof title !== "string" || !title.trim()) {
+        return res.status(400).json({
+          erro: "Nome do ficheiro inválido."
         });
       }
 
@@ -208,7 +226,7 @@ export default async function handler(req, res) {
         token,
         "upload_prepare",
         {
-          title: title.slice(0, 200),
+          title: title.trim().slice(0, 200),
           media_type,
           size
         }
@@ -220,7 +238,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // CONCLUIR ENVIO
+    // Concluir envio
     if (acao === "complete") {
       const {
         signed_gcs_id,
@@ -230,12 +248,16 @@ export default async function handler(req, res) {
         size
       } = req.body || {};
 
+      if (!validarFicheiro(media_type, size)) {
+        return res.status(400).json({
+          erro: mensagemLimite(media_type)
+        });
+      }
+
       if (
-        typeof signed_gcs_id !== "string" ||
         !signed_gcs_id ||
         typeof title !== "string" ||
-        !ficheiroPermitido(media_type) ||
-        !tamanhoValido(size)
+        !title.trim()
       ) {
         return res.status(400).json({
           erro: "Dados de conclusão inválidos."
@@ -250,25 +272,22 @@ export default async function handler(req, res) {
           ...(multipart_upload_id
             ? { multipart_upload_id }
             : {}),
-          title: title.slice(0, 200),
+          title: title.trim().slice(0, 200),
           media_type,
           size,
           collection_token: PASTA_PRODUTOS
         }
       );
 
-      const asset = {
+      const ficheiro = {
         token: dados.token,
-        media_type: dados.media_type,
-        display_url: dados.display_url || null
+        media_type: dados.media_type || media_type
       };
 
       return res.status(200).json({
         sucesso: true,
-        asset,
-
-        // Compatibilidade com o código antigo das imagens.
-        imagem: asset
+        asset: ficheiro,
+        imagem: ficheiro
       });
     }
 
@@ -292,9 +311,11 @@ export default async function handler(req, res) {
     }
 
     if (
-      erro.message === "PRODUTO_NAO_ENCONTRADO" ||
-      erro.message === "PRODUTO_INDISPONIVEL" ||
-      erro.message === "IMAGEM_NAO_ENCONTRADA"
+      [
+        "PRODUTO_NAO_ENCONTRADO",
+        "PRODUTO_INDISPONIVEL",
+        "IMAGEM_NAO_ENCONTRADA"
+      ].includes(erro.message)
     ) {
       return res.status(404).json({
         erro: "Imagem ou produto indisponível."
