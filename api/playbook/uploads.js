@@ -29,9 +29,9 @@ async function autenticar(req) {
 
   iniciarFirebase();
 
-  const token = autorizacao.substring(7);
-
-  return admin.auth().verifyIdToken(token);
+  return admin.auth().verifyIdToken(
+    autorizacao.substring(7)
+  );
 }
 
 function validarFicheiro(media_type, size) {
@@ -63,7 +63,7 @@ function mensagemLimite(media_type) {
     return "A imagem não pode ultrapassar 4 MB.";
   }
 
-  return "Formato de ficheiro não permitido. Envia uma imagem ou um PDF.";
+  return "Formato não permitido. Envia uma imagem ou PDF.";
 }
 
 async function lerResposta(resposta) {
@@ -124,7 +124,6 @@ async function playbookGET(token, assetToken) {
   return resultado.data;
 }
 
-// Consulta pública da imagem de um produto ativo
 async function obterImagemPublica(produtoId) {
   if (
     typeof produtoId !== "string" ||
@@ -195,7 +194,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Autenticação obrigatória para enviar ficheiros
+    // Autenticação para envio
     await autenticar(req);
 
     const token = process.env.PLAYBOOK_API_TOKEN;
@@ -206,7 +205,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Preparar envio
+    // PREPARAR ENVIO
     if (acao === "prepare") {
       const { title, media_type, size } = req.body || {};
 
@@ -216,7 +215,10 @@ export default async function handler(req, res) {
         });
       }
 
-      if (typeof title !== "string" || !title.trim()) {
+      if (
+        typeof title !== "string" ||
+        !title.trim()
+      ) {
         return res.status(400).json({
           erro: "Nome do ficheiro inválido."
         });
@@ -238,7 +240,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Concluir envio
+    // CONCLUIR ENVIO
     if (acao === "complete") {
       const {
         signed_gcs_id,
@@ -255,7 +257,7 @@ export default async function handler(req, res) {
       }
 
       if (
-        !signed_gcs_id ||
+        (!signed_gcs_id && !multipart_upload_id) ||
         typeof title !== "string" ||
         !title.trim()
       ) {
@@ -264,20 +266,30 @@ export default async function handler(req, res) {
         });
       }
 
+      const dadosConclusao = {
+        ...(signed_gcs_id ? { signed_gcs_id } : {}),
+        ...(multipart_upload_id
+          ? { multipart_upload_id }
+          : {}),
+        title: title.trim().slice(0, 200),
+        media_type,
+        size,
+        collection_token: PASTA_PRODUTOS
+      };
+
       const dados = await playbookPOST(
         token,
         "upload_complete",
-        {
-          signed_gcs_id,
-          ...(multipart_upload_id
-            ? { multipart_upload_id }
-            : {}),
-          title: title.trim().slice(0, 200),
-          media_type,
-          size,
-          collection_token: PASTA_PRODUTOS
-        }
+        dadosConclusao
       );
+
+      if (!dados?.token) {
+        console.error("Resposta de conclusão inválida:", dados);
+
+        return res.status(502).json({
+          erro: "O Playbook não confirmou o registo do ficheiro."
+        });
+      }
 
       const ficheiro = {
         token: dados.token,
@@ -319,6 +331,12 @@ export default async function handler(req, res) {
     ) {
       return res.status(404).json({
         erro: "Imagem ou produto indisponível."
+      });
+    }
+
+    if (erro.message === "PLAYBOOK_ERROR") {
+      return res.status(502).json({
+        erro: "O Playbook recusou a operação. Verifica a configuração e os dados do envio."
       });
     }
 
