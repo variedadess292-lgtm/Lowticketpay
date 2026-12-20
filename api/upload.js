@@ -4,10 +4,13 @@ import admin from "firebase-admin";
 const PLAYBOOK_API = "https://api.playbook.com/v1";
 const ORGANIZACAO = "klikpay";
 const PASTA_PRODUTOS = "Hu3CLTvmHHUM6cqZXA5axsLa";
+
 const LIMITE_IMAGEM = 4 * 1024 * 1024;
 
 function iniciarFirebase() {
-  if (admin.apps.length) return admin.app();
+  if (admin.apps.length) {
+    return admin.app();
+  }
 
   const credenciais = JSON.parse(
     process.env.FIREBASE_SERVICE_ACCOUNT
@@ -27,9 +30,9 @@ async function autenticar(req) {
 
   iniciarFirebase();
 
-  return admin.auth().verifyIdToken(
-    autorizacao.substring(7)
-  );
+  const token = autorizacao.substring(7);
+
+  return admin.auth().verifyIdToken(token);
 }
 
 async function playbookPOST(token, endpoint, dados) {
@@ -42,14 +45,16 @@ async function playbookPOST(token, endpoint, dados) {
         "Content-Type": "application/json",
         Accept: "application/json"
       },
-      body: JSON.stringify({ asset: dados })
+      body: JSON.stringify({
+        asset: dados
+      })
     }
   );
 
   const resultado = await resposta.json();
 
   if (!resposta.ok) {
-    console.error("Playbook:", resultado);
+    console.error("Erro Playbook:", resultado);
     throw new Error("PLAYBOOK_ERROR");
   }
 
@@ -71,11 +76,67 @@ async function playbookGET(token, assetToken) {
   const resultado = await resposta.json();
 
   if (!resposta.ok) {
-    console.error("Playbook:", resultado);
+    console.error("Erro Playbook:", resultado);
     throw new Error("PLAYBOOK_ERROR");
   }
 
   return resultado.data;
+}
+
+// Consulta pública: só permite imagens de produtos ativos.
+async function obterImagemPublica(produtoId) {
+  iniciarFirebase();
+
+  if (
+    typeof produtoId !== "string" ||
+    !/^[a-zA-Z0-9_-]{1,150}$/.test(produtoId)
+  ) {
+    throw new Error("PRODUTO_INVALIDO");
+  }
+
+  const documento = await admin
+    .firestore()
+    .collection("produtos")
+    .doc(produtoId)
+    .get();
+
+  if (!documento.exists) {
+    throw new Error("PRODUTO_NAO_ENCONTRADO");
+  }
+
+  const produto = documento.data();
+
+  if (produto.estado !== "ativo") {
+    throw new Error("PRODUTO_INDISPONIVEL");
+  }
+
+  if (
+    typeof produto.imagemToken !== "string" ||
+    !produto.imagemToken.trim()
+  ) {
+    throw new Error("IMAGEM_NAO_ENCONTRADA");
+  }
+
+  const token = process.env.PLAYBOOK_API_TOKEN;
+
+  if (!token) {
+    throw new Error("PLAYBOOK_CONFIG_ERROR");
+  }
+
+  const imagem = await playbookGET(
+    token,
+    produto.imagemToken
+  );
+
+  if (!imagem?.display_url) {
+    throw new Error("IMAGEM_INDISPONIVEL");
+  }
+
+  return {
+    token: imagem.token,
+    display_url: imagem.display_url,
+    media_type: imagem.media_type
+  };
 }
 
 export default async function handler(req, res) {
@@ -86,6 +147,21 @@ export default async function handler(req, res) {
   }
 
   try {
+    const { acao } = req.body || {};
+
+    // Carregamento público das imagens da Vitrine.
+    if (acao === "get") {
+      const { produtoId } = req.body || {};
+
+      const imagem = await obterImagemPublica(produtoId);
+
+      return res.status(200).json({
+        sucesso: true,
+        imagem
+      });
+    }
+
+    // Todas as restantes operações exigem autenticação.
     await autenticar(req);
 
     const token = process.env.PLAYBOOK_API_TOKEN;
@@ -96,10 +172,12 @@ export default async function handler(req, res) {
       });
     }
 
-    const { acao } = req.body || {};
-
     if (acao === "prepare") {
-      const { title, media_type, size } = req.body;
+      const {
+        title,
+        media_type,
+        size
+      } = req.body || {};
 
       if (
         typeof title !== "string" ||
@@ -138,7 +216,7 @@ export default async function handler(req, res) {
         title,
         media_type,
         size
-      } = req.body;
+      } = req.body || {};
 
       if (
         !signed_gcs_id ||
@@ -177,45 +255,34 @@ export default async function handler(req, res) {
       });
     }
 
-    if (acao === "get") {
-      const { imagemToken } = req.body;
-
-      if (
-        typeof imagemToken !== "string" ||
-        !imagemToken.trim()
-      ) {
-        return res.status(400).json({
-          erro: "Identificador da imagem inválido."
-        });
-      }
-
-      const dados = await playbookGET(
-        token,
-        imagemToken
-      );
-
-      return res.status(200).json({
-        sucesso: true,
-        imagem: {
-          token: dados.token,
-          display_url: dados.display_url,
-          media_type: dados.media_type
-        }
-      });
-    }
-
     return res.status(400).json({
       erro: "Operação inválida."
     });
 
   } catch (erro) {
+    console.error("Erro Playbook:", erro);
+
     if (erro.message === "AUTH_REQUIRED") {
       return res.status(401).json({
         erro: "Inicia sessão para continuar."
       });
     }
 
-    console.error("Erro Playbook:", erro);
+    if (erro.message === "PRODUTO_INVALIDO") {
+      return res.status(400).json({
+        erro: "Identificador do produto inválido."
+      });
+    }
+
+    if (
+      erro.message === "PRODUTO_NAO_ENCONTRADO" ||
+      erro.message === "PRODUTO_INDISPONIVEL" ||
+      erro.message === "IMAGEM_NAO_ENCONTRADA"
+    ) {
+      return res.status(404).json({
+        erro: "Imagem ou produto indisponível."
+      });
+    }
 
     return res.status(500).json({
       erro: "Não foi possível processar a imagem."
