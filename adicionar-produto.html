@@ -250,6 +250,8 @@ import {
 const LIMITE_PDF = 4 * 1024 * 1024;
 const LIMITE_IMAGEM = 4 * 1024 * 1024;
 
+const API_MEGA = "https://klikpay.vercel.app/api/mega/upload";
+
 const form = document.getElementById("formProduto");
 const botaoPublicar = form.querySelector(".publicar");
 const mensagem = document.getElementById("mensagem");
@@ -492,7 +494,7 @@ async function enviarParaMega(arquivo, tipo) {
     `A enviar ${tipo === "pdf" ? "o PDF" : "a imagem"} para o MEGA...`
   );
 
-  const token = await utilizadorAtual.getIdToken();
+  const token = await utilizadorAtual.getIdToken(true);
 
   const parametros = new URLSearchParams({
     acao: "upload",
@@ -501,13 +503,19 @@ async function enviarParaMega(arquivo, tipo) {
   });
 
   const enderecoAPI =
-    `/api/mega/upload?${parametros.toString()}`;
+    `${API_MEGA}?${parametros.toString()}`;
+
+  console.log("A enviar ficheiro para:", enderecoAPI);
+  console.log("Tipo:", tipo);
+  console.log("Tamanho:", arquivo.size);
 
   let resposta;
 
   try {
     resposta = await fetch(enderecoAPI, {
       method: "POST",
+      mode: "cors",
+      cache: "no-store",
       headers: {
         "Content-Type": tipo === "pdf"
           ? "application/pdf"
@@ -521,27 +529,25 @@ async function enviarParaMega(arquivo, tipo) {
     console.error("Falha na ligação à API MEGA:", erro);
 
     throw new Error(
-      "Não foi possível ligar à Vercel. Verifica a ligação à internet e tenta novamente."
+      "A ligação à API da KlikPay falhou. Detalhe: " +
+      (erro.message || "Erro de rede.")
     );
   }
 
   const texto = await resposta.text();
+
+  console.log("Resposta HTTP:", resposta.status);
+  console.log("Resposta da Vercel:", texto);
 
   let resultado;
 
   try {
     resultado = JSON.parse(texto);
   } catch {
-    console.error("Resposta inválida da API MEGA:", texto);
-
-    if (resposta.status === 413) {
-      throw new Error(
-        "O ficheiro ultrapassou o limite de transferência da Vercel."
-      );
-    }
+    console.error("Resposta inválida:", texto);
 
     throw new Error(
-      `Resposta inválida do servidor (HTTP ${resposta.status}).`
+      `A Vercel respondeu com HTTP ${resposta.status}, mas a resposta não é JSON.`
     );
   }
 
