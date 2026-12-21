@@ -14,6 +14,7 @@ export const config = {
 
 let megaPromise = null;
 
+// INICIAR FIREBASE
 function iniciarFirebase() {
   if (admin.apps.length) return admin.app();
 
@@ -26,6 +27,7 @@ function iniciarFirebase() {
   });
 }
 
+// AUTENTICAR UTILIZADOR
 async function autenticar(req) {
   const autorizacao = req.headers.authorization || "";
 
@@ -40,6 +42,7 @@ async function autenticar(req) {
   );
 }
 
+// LIGAR AO MEGA
 async function obterMega() {
   if (!process.env.MEGA_EMAIL || !process.env.MEGA_PASSWORD) {
     throw new Error("MEGA_CONFIG");
@@ -56,6 +59,7 @@ async function obterMega() {
   return megaPromise;
 }
 
+// OBTER OU CRIAR PASTA
 async function obterPasta(pai, nome) {
   const existente = pai.children.find(
     item => item.directory && item.name === nome
@@ -66,6 +70,7 @@ async function obterPasta(pai, nome) {
   return await pai.mkdir(nome);
 }
 
+// LER PARÂMETROS
 function obterParametros(req) {
   const url = new URL(
     req.url,
@@ -75,6 +80,7 @@ function obterParametros(req) {
   return url.searchParams;
 }
 
+// LER FICHEIRO
 async function lerCorpo(req, limite) {
   const partes = [];
   let tamanho = 0;
@@ -92,6 +98,7 @@ async function lerCorpo(req, limite) {
   return Buffer.concat(partes);
 }
 
+// FAZER UPLOAD PARA O MEGA
 async function fazerUpload(req, res) {
   const utilizador = await autenticar(req);
   const parametros = obterParametros(req);
@@ -179,7 +186,37 @@ async function fazerUpload(req, res) {
   });
 }
 
+// API PRINCIPAL
 export default async function handler(req, res) {
+  const origem = req.headers.origin || "";
+
+  const origemPermitida =
+    process.env.KLIKPAY_ORIGIN ||
+    "https://klikpay.vercel.app";
+
+  res.setHeader("Vary", "Origin");
+
+  if (origem === origemPermitida) {
+    res.setHeader("Access-Control-Allow-Origin", origem);
+  }
+
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "POST, OPTIONS"
+  );
+
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Authorization, Content-Type"
+  );
+
+  res.setHeader("Access-Control-Max-Age", "86400");
+
+  // PERMITIR PRÉ-REQUISIÇÃO DO NAVEGADOR
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({
       sucesso: false,
@@ -229,4 +266,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
